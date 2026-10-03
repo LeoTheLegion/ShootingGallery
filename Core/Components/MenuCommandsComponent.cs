@@ -15,10 +15,20 @@ public class MenuCommandsComponent : EntityComponent
     // resolves command names against the component instance at runtime.
 #pragma warning disable S1192 // Must stay instance methods — they are <Bind> targets in the scene XML
     /// <summary>Bound by the START MUTATION / Play Again buttons: starts a new round.</summary>
-    public void StartGame() => LoadScene("Scenes/game_scene.xml");
+    public void StartGame()
+    {
+        // Retune the persistent track to normal speed for gameplay (position is preserved).
+        MusicManager.PlayForScene(MusicManager.GameplayOctaves);
+        LoadScene("Scenes/game_scene.xml");
+    }
 
     /// <summary>Bound by the Main Menu button: returns to the start menu.</summary>
-    public void BackToMenu() => LoadScene("Scenes/start_menu.xml");
+    public void BackToMenu()
+    {
+        // Retune the persistent track back down for the menu (position is preserved).
+        MusicManager.PlayForScene(MusicManager.MenuOctaves);
+        LoadScene("Scenes/start_menu.xml");
+    }
 #pragma warning restore S1192
 
     private void LoadScene(string sceneAssetName) => Game?.SceneManager.LoadScene(sceneAssetName);

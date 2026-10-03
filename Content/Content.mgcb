@@ -12,6 +12,75 @@
 
 #---------------------------------- Content ---------------------------------#
 
+# ---- Audio (CE two-layer pipeline) -----------------------------------------
+# Each raw .wav is compiled to a SoundEffect (WavImporter + SoundEffectProcessor), and a
+# /copy:'d <SoundData> descriptor XML points at the compiled key via <Source>. At runtime
+# AudioSourceComponent.SoundAsset = "Audio/<name>_sound.xml" -> AudioClip parses the XML -> loads
+# the compiled SoundEffect named by <Source>. See Content/Audio/README.md for the CC0 swap-in.
+
+#begin Audio/gunshot.wav
+/importer:WavImporter
+/processor:SoundEffectProcessor
+/processorParam:Quality=Best
+/build:Audio/gunshot.wav
+
+#begin Audio/hit.wav
+/importer:WavImporter
+/processor:SoundEffectProcessor
+/processorParam:Quality=Best
+/build:Audio/hit.wav
+
+#begin Audio/radioactive.wav
+/importer:WavImporter
+/processor:SoundEffectProcessor
+/processorParam:Quality=Best
+/build:Audio/radioactive.wav
+
+#begin Audio/bomb.wav
+/importer:WavImporter
+/processor:SoundEffectProcessor
+/processorParam:Quality=Best
+/build:Audio/bomb.wav
+
+#begin Audio/gameover.wav
+/importer:WavImporter
+/processor:SoundEffectProcessor
+/processorParam:Quality=Best
+/build:Audio/gameover.wav
+
+#begin Audio/music_gameplay.wav
+/importer:WavImporter
+/processor:SoundEffectProcessor
+/processorParam:Quality=Best
+/build:Audio/music_gameplay.wav
+
+#begin Audio/music_menu.wav
+/importer:WavImporter
+/processor:SoundEffectProcessor
+/processorParam:Quality=Best
+/build:Audio/music_menu.wav
+
+#begin Audio/gunshot_sound.xml
+/copy:Audio/gunshot_sound.xml
+
+#begin Audio/hit_sound.xml
+/copy:Audio/hit_sound.xml
+
+#begin Audio/radioactive_sound.xml
+/copy:Audio/radioactive_sound.xml
+
+#begin Audio/bomb_sound.xml
+/copy:Audio/bomb_sound.xml
+
+#begin Audio/gameover_sound.xml
+/copy:Audio/gameover_sound.xml
+
+#begin Audio/music_gameplay_sound.xml
+/copy:Audio/music_gameplay_sound.xml
+
+#begin Audio/music_menu_sound.xml
+/copy:Audio/music_menu_sound.xml
+
 #begin Sprites/crosshairs.png
 /importer:TextureImporter
 /processor:TextureProcessor

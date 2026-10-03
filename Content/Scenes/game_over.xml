@@ -23,6 +23,9 @@
     </Components>
   </EntityDefinition>
 
+  <!-- Background music is owned by MusicManager (a global singleton) so it persists across scene
+       transitions; the game-over scene just retunes it to a very slow pitch on entry. -->
+
   <!-- Play Again back-plate: Kenney button sprite at z-layer 1, centered on the button (x=640). -->
   <EntityDefinition Type="GameObjectEntity" Id="restartButtonPlate">
     <!-- Centered on the button text: anchor top (460) + ~12px half line-height. -->

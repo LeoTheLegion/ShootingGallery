@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CoreEssentials.Audio;
 using CoreEssentials.GameSystems.EntitySystems.EntityOOPSystem;
 using CoreEssentials.GameSystems.EntitySystems.EntityOOPSystem.Components;
 using CoreEssentials.GameSystems.EntitySystems.EntityOOPSystem.Components.BuiltIn;
@@ -27,6 +28,30 @@ public class GameDirectorComponent : EntityComponent
     // Radiation / mutation configuration
     private const float MAX_RADIATION = 100f;
     private readonly float[] MUTATION_THRESHOLDS = { 0.25f, 0.5f, 0.75f };
+
+    // SFX asset keys (descriptor XMLs in Content/Audio; see Content/Audio/README.md for the CC0 swap-in).
+    private const string SfxGunshot     = "Audio/gunshot_sound.xml";
+    private const string SfxHit         = "Audio/hit_sound.xml";
+    private const string SfxRadioactive = "Audio/radioactive_sound.xml";
+    private const string SfxBomb        = "Audio/bomb_sound.xml";
+    private const string SfxGameOver    = "Audio/gameover_sound.xml";
+
+    // Per-shot pitch jitter so repeated SFX don't sound identical: a small random nudge in MonoGame
+    // octaves (hard-bounded to [-1, +1]) applied right after the one-shot starts. We stay well inside at
+    // [-0.4, +0.4] and convert to CE's ratio via MusicManager.RatioFromOctaves.
+    private static readonly System.Random _sfxRandom = new();
+
+    /// <summary>
+    /// Plays a one-shot SFX on the Sfx channel (duckable independently of music) with a small random
+    /// pitch nudge so back-to-back plays vary slightly instead of sounding like a metronome.
+    /// </summary>
+    private static void PlaySfx(string asset)
+    {
+        var id = AudioManager.Instance.PlayOneShotSound(asset, AudioChannel.Sfx);
+
+        float octaves = -0.4f + (float)_sfxRandom.NextDouble() * 0.8f; // [-0.4, +0.4] octaves
+        AudioManager.Instance.SetInstancePitch(id, MusicManager.RatioFromOctaves(octaves));
+    }
 
     // Unity-style serialized prefab references ([SerializeField] GameObject equivalent):
     // assigned from Content/Scenes/game_scene.xml <Properties>, like dragging prefabs into the
@@ -128,7 +153,8 @@ public class GameDirectorComponent : EntityComponent
         _detonationTimer = DetonationDuration;
         _crosshair?.Disable();
 
-        // Spike the full-screen kill-flash over the fireball beat.
+        // Bomb detonation boom, then spike the full-screen kill-flash over the fireball beat.
+        PlaySfx(SfxBomb);
         _screenFx?.TriggerKillFlash();
     }
 
@@ -327,6 +353,9 @@ public class GameDirectorComponent : EntityComponent
         if (_roundEnded) return;
         _roundEnded = true;
 
+        // Game-over stinger.
+        PlaySfx(SfxGameOver);
+
         var es = EntitySystem;
         if (es != null)
         {
@@ -335,6 +364,9 @@ public class GameDirectorComponent : EntityComponent
         }
 
         GameOverSummaryComponent.LastResult = new GameOverSummaryComponent.GameOverResult(_score, _currentMutationLevel, bombHit);
+
+        // Retune the persistent track to a very slow pitch for the game-over screen (position preserved).
+        MusicManager.PlayForScene(MusicManager.GameOverOctaves);
         Game?.SceneManager.LoadScene("Scenes/game_over.xml");
     }
 
@@ -345,6 +377,9 @@ public class GameDirectorComponent : EntityComponent
         var es = EntitySystem;
         if (es == null)
             return;
+
+        // Gunshot SFX — every shot (player or mutated random) fires.
+        PlaySfx(SfxGunshot);
 
         // Shot feedback popup (random shots pulse like radiation, player shots are white).
         SpawnPopup(es, e.Position, "×", 0.5f,
@@ -397,7 +432,12 @@ public class GameDirectorComponent : EntityComponent
 
         var target = targetEntity.GetComponent<TargetComponent>();
 
-        target.OnScore += (sender, args) => _score += (int)(args.Score * _timeMultiplier);
+        target.OnScore += (s, args) =>
+        {
+            _score += (int)(args.Score * _timeMultiplier);
+            // Kill SFX: a distinct Geiger beep for radioactive targets, a thock otherwise.
+            PlaySfx(s is TargetComponent t && t.Type == TargetComponent.TargetType.Radioactive ? SfxRadioactive : SfxHit);
+        };
 
         target.OnRadiationChange += (sender, args) => AddRadiation(args.RadiationAmount);
 

@@ -27,6 +27,9 @@
     </Components>
   </EntityDefinition>
 
+  <!-- Background music is owned by MusicManager (a global singleton): it starts here on boot and
+       persists across every transition, retuned per scene. No per-scene AudioSource needed. -->
+
   <!-- START MUTATION back-plate: Kenney button sprite pinned to z-layer 1 (above background,
        below the GUI text pass), centered on the button (HorizontalAlignment=Center ⇒ x=640). -->
   <EntityDefinition Type="GameObjectEntity" Id="startButtonPlate">
@@ -61,6 +64,8 @@
       </Component>
       <!-- Command target for the <Bind>-wired button below (no FindById + subscribe code). -->
       <Component Type="MenuCommandsComponent" />
+      <!-- Starts the persistent background track on this scene's first Update (assets are ready by then). -->
+      <Component Type="MusicStarterComponent" />
             <!-- Hides CE's debug sticky log (must run after LoadGUI, so it lives in a component). -->
             <Component Type="HideDebugLogComponent" />
       </Components>
