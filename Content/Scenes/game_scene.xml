@@ -303,7 +303,11 @@
           <Property Name="ScoreRadioactiveLarge" Value="30" />
           <!-- Radiation -->
           <Property Name="RadiationRegular" Value="1.0" />
-          <Property Name="RadiationRadioactive" Value="3.0" />
+          <Property Name="RadiationRadioactive" Value="6.0" />
+          <Property Name="RadiationDecayPerSecond" Value="3.0" />
+          <!-- Radioactive scoring / feel -->
+          <Property Name="HotScoreMultiplierScale" Value="2.0" />
+          <Property Name="RadioactiveTargetScale" Value="1.0" />
           <!-- Growth thresholds -->
           <Property Name="TargetGrowthMedium" Value="0.6" />
           <Property Name="TargetGrowthLarge" Value="1.0" />

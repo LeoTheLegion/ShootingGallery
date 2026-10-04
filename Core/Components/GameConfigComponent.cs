@@ -52,7 +52,17 @@ public class GameConfigComponent : EntityComponent
 
     // ---- Radiation ------------------------------------------------------------
     public float RadiationRegular { get; set; } = 1f;           // radiation from regular targets
-    public float RadiationRadioactive { get; set; } = 3f;       // radiation from radioactive targets
+    public float RadiationRadioactive { get; set; } = 6f;       // radiation from radioactive targets (a kill is a real heat source)
+    public float RadiationDecayPerSecond { get; set; } = 3f;    // passive loss/sec — hot is a spike you must actively feed, not a plateau
+
+    // ---- Radioactive scoring / feel ------------------------------------------
+    // Extra score multiplier applied to RADIOACTIVE targets only, scaled by current radiation fraction:
+    //   radioactiveScore = base * timeMultiplier * (1 + HotScoreMultiplierScale * radiation/100).
+    // At 100% rad this triples the value, so being hot pays a lot and rad targets matter all the way up.
+    public float HotScoreMultiplierScale { get; set; } = 2f;    // 2.0 => radioactive score x3 at 100% rad
+    // Final visual + hitbox scale for radioactive targets (1.0 = normal size; drop below 1 to make them smaller/harder).
+    // Left at 1.0 because the resize added no value — they already pay a real premium via HotScoreMultiplierScale.
+    public float RadioactiveTargetScale { get; set; } = 1f;
 
     // ---- Target growth thresholds --------------------------------------------
     public float TargetGrowthMedium { get; set; } = 0.6f;       // scale threshold for medium scoring

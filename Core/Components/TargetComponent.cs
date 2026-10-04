@@ -69,6 +69,14 @@ public class TargetComponent : EntityComponent
     public bool IsFullyGrown => _config != null && _scale >= _config.TargetGrowthLarge;
 
     /// <summary>
+    /// The rendered + hit-testable scale. Radioactive targets are drawn smaller (RadioactiveTargetScale)
+    /// so their high score is a precision reward rather than an easy-to-see freebie; regular/bomb use the
+    /// raw growth value. Scoring tiers still key off the raw _scale, so this only affects size/hitbox.
+    /// </summary>
+    private float EffectiveScale =>
+        Type == TargetType.Radioactive && _config != null ? _scale * _config.RadioactiveTargetScale : _scale;
+
+    /// <summary>
     /// Component creation (sprite + tween) happens here, outside the entity's per-frame
     /// component enumeration — adding a component from within Update would mutate the
     /// collection being enumerated and throw. Only the tint depends on the XML-set
@@ -116,7 +124,7 @@ public class TargetComponent : EntityComponent
         if (_growthTween != null)
         {
             _scale = _growthTween.GetValue();
-            Owner.Scale = new Vector2(_scale);
+            Owner.Scale = new Vector2(EffectiveScale);
         }
 
         // Bomb lifetime fade
@@ -176,7 +184,7 @@ public class TargetComponent : EntityComponent
     {
         float distanceToShot = Vector2.Distance(Owner.Position, shotPosition);
 
-        if (_config != null && distanceToShot < _config.TargetRadius * _scale)
+        if (_config != null && distanceToShot < _config.TargetRadius * EffectiveScale)
             ProcessHit();
     }
 

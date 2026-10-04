@@ -235,6 +235,13 @@ public class GameDirectorComponent : EntityComponent
             _config.TimeMultiplierMin
         );
 
+        // Radiation decays passively, so staying "hot" (high arms / peak scoring) is an ongoing task:
+        // you have to keep feeding it with radioactive targets. Without this, 100% was a dead ceiling.
+        _currentRadiation = MathHelper.Clamp(
+            _currentRadiation - (_config.RadiationDecayPerSecond * elapsedSeconds),
+            0f, MAX_RADIATION
+        );
+
         // UI updates
         if (_scoreUI != null)
             _scoreUI.Text = "Score: " + _score.ToString();
@@ -434,9 +441,19 @@ public class GameDirectorComponent : EntityComponent
 
         target.OnScore += (s, args) =>
         {
-            _score += (int)(args.Score * _timeMultiplier);
+            var t = s as TargetComponent;
+            bool radioactive = t != null && t.Type == TargetComponent.TargetType.Radioactive;
+
+            // Radioactive targets earn a bonus that scales with current radiation ("the hotter, the more
+            // they pay"), so they stay valuable even at the mutation cap; regular/bomb use plain scoring.
+            float baseScore = (float)(args.Score * _timeMultiplier);
+            if (radioactive)
+                baseScore *= 1f + _config.HotScoreMultiplierScale * (_currentRadiation / MAX_RADIATION);
+
+            _score += (int)baseScore;
+
             // Kill SFX: a distinct Geiger beep for radioactive targets, a thock otherwise.
-            PlaySfx(s is TargetComponent t && t.Type == TargetComponent.TargetType.Radioactive ? SfxRadioactive : SfxHit);
+            PlaySfx(radioactive ? SfxRadioactive : SfxHit);
         };
 
         target.OnRadiationChange += (sender, args) => AddRadiation(args.RadiationAmount);
