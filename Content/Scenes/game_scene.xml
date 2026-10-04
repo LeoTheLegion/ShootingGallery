@@ -33,13 +33,11 @@
           <Property Name="Origin" Value="0.5,0.5" />
         </Properties>
       </Component>
-      <!-- Ticks the music pitch glide so transitions ease instead of snapping (reads as a cut). -->
-      <Component Type="MusicGlideComponent" />
     </Components>
   </EntityDefinition>
 
-  <!-- Background music is owned by MusicManager (a global singleton) so it persists across scene
-       transitions at its current position; this scene only retunes its pitch on entry. -->
+  <!-- Background music is the persist entity declared in start_menu.xml, carried into this scene as the
+       SAME live instance; MusicComponent glides it to gameplay (normal) pitch automatically on entry. -->
 
   <!-- Full-screen radiation vignette: a SCENE ENTITY at its OWN ZLayer -2 (above the backdrop at -3,
        BELOW the radioactive halos at -1, and behind every target at ZLayer 0). Because it sits behind

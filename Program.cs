@@ -16,8 +16,10 @@ game.SceneManager.SetManifestAsset("Scenes/scenes.xml");
 game.SceneManager.SetLoadingScene("Scenes/loading.xml");
 game.SceneManager.LoadScene("Scenes/start_menu.xml");
 
-// Background music is started by the start menu's MusicStarterComponent (not here): CE's AssetManager
-// is only initialized once Run() begins, so a pre-Run() PlaySound would throw. MusicManager then keeps
-// the track alive across every scene transition, retuned per scene — see Core/MusicManager.cs.
+// Background music is owned by a scene-persistent entity declared in start_menu.xml (a MusicComponent on
+// an AudioSourceComponent, tagged persist). It starts itself on its first Update — not here — because
+// CE's AssetManager is only initialized once Run() begins. Being `persist`-tagged, the SAME instance is
+// carried across every LoadScene transition and self-retunes per scene (slow menu → normal play → very
+// slow game-over) by reading the active scene. See Core/Components/MusicComponent.cs.
 
 game.Run();

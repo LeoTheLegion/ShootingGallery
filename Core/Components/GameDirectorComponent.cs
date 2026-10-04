@@ -38,7 +38,7 @@ public class GameDirectorComponent : EntityComponent
 
     // Per-shot pitch jitter so repeated SFX don't sound identical: a small random nudge in MonoGame
     // octaves (hard-bounded to [-1, +1]) applied right after the one-shot starts. We stay well inside at
-    // [-0.4, +0.4] and convert to CE's ratio via MusicManager.RatioFromOctaves.
+    // [-0.4, +0.4] and convert to CE's ratio via MusicComponent.RatioFromOctaves.
     private static readonly System.Random _sfxRandom = new();
 
     /// <summary>
@@ -50,7 +50,7 @@ public class GameDirectorComponent : EntityComponent
         var id = AudioManager.Instance.PlayOneShotSound(asset, AudioChannel.Sfx);
 
         float octaves = -0.4f + (float)_sfxRandom.NextDouble() * 0.8f; // [-0.4, +0.4] octaves
-        AudioManager.Instance.SetInstancePitch(id, MusicManager.RatioFromOctaves(octaves));
+        AudioManager.Instance.SetInstancePitch(id, MusicComponent.RatioFromOctaves(octaves));
     }
 
     // Unity-style serialized prefab references ([SerializeField] GameObject equivalent):
@@ -365,8 +365,8 @@ public class GameDirectorComponent : EntityComponent
 
         GameOverSummaryComponent.LastResult = new GameOverSummaryComponent.GameOverResult(_score, _currentMutationLevel, bombHit);
 
-        // Retune the persistent track to a very slow pitch for the game-over screen (position preserved).
-        MusicManager.PlayForScene(MusicManager.GameOverOctaves);
+        // The persistent music retunes itself to a very slow pitch once the game-over scene is active
+        // (MusicComponent reads the current scene each frame) — nothing to do here.
         Game?.SceneManager.LoadScene("Scenes/game_over.xml");
     }
 

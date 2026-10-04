@@ -17,16 +17,15 @@ public class MenuCommandsComponent : EntityComponent
     /// <summary>Bound by the START MUTATION / Play Again buttons: starts a new round.</summary>
     public void StartGame()
     {
-        // Retune the persistent track to normal speed for gameplay (position is preserved).
-        MusicManager.PlayForScene(MusicManager.GameplayOctaves);
+        // The persistent music retunes itself to gameplay pitch once the game scene is active
+        // (MusicComponent reads the current scene each frame) — nothing to do here.
         LoadScene("Scenes/game_scene.xml");
     }
 
     /// <summary>Bound by the Main Menu button: returns to the start menu.</summary>
     public void BackToMenu()
     {
-        // Retune the persistent track back down for the menu (position is preserved).
-        MusicManager.PlayForScene(MusicManager.MenuOctaves);
+        // The persistent music retunes itself back down once the menu is active — nothing to do here.
         LoadScene("Scenes/start_menu.xml");
     }
 #pragma warning restore S1192

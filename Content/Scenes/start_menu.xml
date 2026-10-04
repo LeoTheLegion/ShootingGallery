@@ -24,13 +24,31 @@
           <Property Name="Origin" Value="0.5,0.5" />
         </Properties>
       </Component>
-      <!-- Ticks the music pitch glide so transitions ease instead of snapping (reads as a cut). -->
-      <Component Type="MusicGlideComponent" />
     </Components>
   </EntityDefinition>
 
-  <!-- Background music is owned by MusicManager (a global singleton): it starts here on boot and
-       persists across every transition, retuned per scene. No per-scene AudioSource needed. -->
+  <!-- Background music: a scene-persistent entity (persist tag) carried across EVERY LoadScene as the
+       SAME live instance, so it never stops or restarts on transitions. MusicComponent reads the active
+       scene each frame and glides its pitch (slow menu -> normal play -> very-slow game-over). PlayOnAttach
+       is false: the component starts it on its first Update (once CE's AssetManager is ready) and dedupes,
+       so returning to this scene can't spawn a second track. -->
+  <EntityDefinition Type="GameObjectEntity" Id="backgroundMusic">
+    <Position X="0" Y="0" />
+    <Tags>
+      <Tag Name="persist" />
+    </Tags>
+    <Components>
+      <Component Type="AudioSourceComponent">
+        <Properties>
+          <Property Name="SoundAsset" Value="Audio/music_gameplay_sound.xml" />
+          <Property Name="Loop" Value="true" />
+          <Property Name="Channel" Value="Music" />
+          <Property Name="PlayOnAttach" Value="false" />
+        </Properties>
+      </Component>
+      <Component Type="MusicComponent" />
+    </Components>
+  </EntityDefinition>
 
   <!-- START MUTATION back-plate: Kenney button sprite pinned to z-layer 1 (above background,
        below the GUI text pass), centered on the button (HorizontalAlignment=Center ⇒ x=640). -->
@@ -66,8 +84,6 @@
       </Component>
       <!-- Command target for the <Bind>-wired button below (no FindById + subscribe code). -->
       <Component Type="MenuCommandsComponent" />
-      <!-- Starts the persistent background track on this scene's first Update (assets are ready by then). -->
-      <Component Type="MusicStarterComponent" />
             <!-- Hides CE's debug sticky log (must run after LoadGUI, so it lives in a component). -->
             <Component Type="HideDebugLogComponent" />
       </Components>

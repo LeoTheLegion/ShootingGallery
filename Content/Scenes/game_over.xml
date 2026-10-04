@@ -20,13 +20,11 @@
           <Property Name="Origin" Value="0.5,0.5" />
         </Properties>
       </Component>
-      <!-- Ticks the music pitch glide so transitions ease instead of snapping (reads as a cut). -->
-      <Component Type="MusicGlideComponent" />
     </Components>
   </EntityDefinition>
 
-  <!-- Background music is owned by MusicManager (a global singleton) so it persists across scene
-       transitions; the game-over scene just retunes it to a very slow pitch on entry. -->
+  <!-- Background music is the persist entity declared in start_menu.xml, carried into this scene as the
+       SAME live instance; MusicComponent glides it to a very slow pitch automatically on entry. -->
 
   <!-- Play Again back-plate: Kenney button sprite at z-layer 1, centered on the button (x=640). -->
   <EntityDefinition Type="GameObjectEntity" Id="restartButtonPlate">
