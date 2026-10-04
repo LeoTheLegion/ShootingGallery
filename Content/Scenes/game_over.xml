@@ -20,6 +20,8 @@
           <Property Name="Origin" Value="0.5,0.5" />
         </Properties>
       </Component>
+      <!-- Ticks the music pitch glide so transitions ease instead of snapping (reads as a cut). -->
+      <Component Type="MusicGlideComponent" />
     </Components>
   </EntityDefinition>
 

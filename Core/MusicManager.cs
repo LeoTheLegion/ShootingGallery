@@ -1,5 +1,6 @@
 using System;
 using CoreEssentials.Audio;
+using Microsoft.Xna.Framework;
 
 namespace ShootingGallery.Core;
 
@@ -25,7 +26,15 @@ public static class MusicManager
     public const float GameplayOctaves =  0.0f; // normal speed/pitch
     public const float GameOverOctaves = -1.0f; // very slow (max: half speed, an octave down)
 
+    // How fast the pitch glides toward its target (higher = snappier). ~4 settles in roughly 0.6s.
+    private const float GlideRate = 4f;
+    // Stop nudging once within this many octaves of target — avoids endless sub-precision SetInstancePitch calls.
+    private const float Epsilon = 0.002f;
+
     private static string _id;
+    private static bool _started;
+    private static float _targetOctaves;   // where the pitch is headed
+    private static float _currentOctaves;  // what's actually applied right now
 
     /// <summary>
     /// Converts a MonoGame pitch in octaves to the ratio CE's SetInstancePitch expects. CE computes
@@ -43,17 +52,54 @@ public static class MusicManager
     }
 
     /// <summary>
-    /// Starts the track if it isn't already playing, then retunes it to the scene's pitch. Safe to call
-    /// on every transition: playback position is preserved because the instance lives in the global
-    /// AudioManager, not in any scene — only its speed/pitch changes.
+    /// Starts the track on first use (snapping straight to the given pitch — no glide into a fresh start),
+    /// then, on every later call, only RETARGETS it: the actual move is a smooth glide done in Update, so
+    /// scene transitions ease between pitches instead of snapping. Safe to call on every transition:
+    /// playback position is preserved because the instance lives in the global AudioManager — only its
+    /// speed/pitch changes.
     /// </summary>
     /// <param name="octaves">MonoGame pitch in octaves, -1..+1 (negative = lower + slower).</param>
     public static void PlayForScene(float octaves)
     {
-        if (_id == null)
+        if (!_started)
+        {
+            _started = true;
             _id = AudioManager.Instance.PlaySound(Track, AudioChannel.Music);
+            _currentOctaves = octaves;   // first start: be there immediately
+            _targetOctaves  = octaves;
+            AudioManager.Instance.SetInstancePitch(_id, RatioFromOctaves(octaves));
+            return;
+        }
 
-        // Retune live — SetInstancePitch re-applies to the already-playing instance without restarting it.
-        AudioManager.Instance.SetInstancePitch(_id, RatioFromOctaves(octaves));
+        _targetOctaves = octaves;   // Update() glides toward it each frame
+    }
+
+    /// <summary>
+    /// Drives the pitch glide — must be called once per frame (a MusicGlideComponent in each scene does
+    /// this). Exponential approach keeps it framerate-independent and easing out naturally; no-op once
+    /// settled. The state lives here (static) so the glide is continuous even as scenes swap components.
+    /// </summary>
+    public static void Update(GameTime gameTime)
+    {
+        if (!_started || _id == null)
+            return;
+
+        float dt = (float)gameTime.ElapsedGameTime.TotalSeconds;
+        float diff = _targetOctaves - _currentOctaves;
+
+        if (Math.Abs(diff) < Epsilon)
+        {
+            // Snap exactly to target once close enough, then stop touching the instance.
+            if (_currentOctaves != _targetOctaves)
+            {
+                _currentOctaves = _targetOctaves;
+                AudioManager.Instance.SetInstancePitch(_id, RatioFromOctaves(_currentOctaves));
+            }
+            return;
+        }
+
+        float t = 1f - (float)Math.Exp(-GlideRate * dt);
+        _currentOctaves += diff * t;
+        AudioManager.Instance.SetInstancePitch(_id, RatioFromOctaves(_currentOctaves));
     }
 }

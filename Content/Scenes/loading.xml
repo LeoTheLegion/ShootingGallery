@@ -25,6 +25,8 @@
                             </Properties>
                         </Component>
                         <Component Type="TransitionProgressComponent" />
+                        <!-- Keep the music pitch glide ticking during the transition itself. -->
+                        <Component Type="MusicGlideComponent" />
                     </Components>
                 </EntityDefinition>
             </Entities>
