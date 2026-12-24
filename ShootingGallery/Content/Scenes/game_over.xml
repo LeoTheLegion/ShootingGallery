@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Game over screen, fully data-driven with CE's anchored GUI (CE strict scene format).
+  A root GameObjectEntity carries the CanvasComponent; each label/button is a child of
+  AnchorComponent + Label/Button component. The cause / score / mutation labels carry
+  placeholder text here; GameOverSummaryComponent overrides them at runtime. Button clicks are bound
+  declaratively (<Bind> to MenuCommandsComponent).
+-->
+<Scene>
+  <GameSystems>
+    <System Type="EntitySystem">
+      <Entities>
+  <!-- Full-screen backdrop: plain SpriteComponent → back-most pass, behind GUI text. -->
+  <EntityDefinition Type="GameObjectEntity" Id="background">
+    <Position X="640" Y="360" />
+    <Components>
+      <Component Type="SpriteComponent">
+        <Properties>
+          <Property Name="SpriteAsset" Value="Sprites/background_sprite.xml" />
+          <Property Name="Origin" Value="0.5,0.5" />
+        </Properties>
+      </Component>
+    </Components>
+  </EntityDefinition>
+
+  <!-- Background music is the persist entity declared in start_menu.xml, carried into this scene as the
+       SAME live instance; MusicComponent glides it to a very slow pitch automatically on entry. -->
+
+  <EntityDefinition Type="GameObjectEntity" Id="hud">
+    <Position X="0" Y="0" />
+    <Components>
+      <Component Type="CanvasComponent" />
+      <Component Type="AnchorComponent">
+        <Properties>
+          <Property Name="Preset" Value="TopLeft" />
+          <Property Name="Offset" Value="0,0" />
+        </Properties>
+      </Component>
+      <!-- Command target for the <Bind>-wired buttons below (no FindById + subscribe code). -->
+      <Component Type="MenuCommandsComponent" />
+      <!-- Reads GameDirectorComponent's static handoff and pokes cause/score/mutation labels. -->
+      <Component Type="GameOverSummaryComponent" />
+    </Components>
+
+    <Children>
+      <EntityDefinition Type="GameObjectEntity" Id="gameOver">
+        <Components>
+          <!-- TopCenter anchor: AnchorComponent pivots on the label's rendered size, so the
+               text is centered on the anchor point (viewport is the canvas rect). -->
+          <Component Type="AnchorComponent">
+            <Properties>
+              <Property Name="Preset" Value="TopCenter" />
+              <Property Name="Offset" Value="0,95" />
+            </Properties>
+          </Component>
+          <Component Type="LabelComponent">
+            <Properties>
+              <Property Name="Text" Value="GAME OVER" />
+              <!-- Danger (muted terracotta red) — the alarm on this screen. -->
+              <Property Name="TextColor" Value="214,106,92" />
+              <Property Name="Scale" Value="2,2" />
+            </Properties>
+          </Component>
+        </Components>
+      </EntityDefinition>
+
+      <EntityDefinition Type="GameObjectEntity" Id="cause">
+        <Components>
+          <!-- TopCenter anchor: pivots on the label's rendered size, centering the text. -->
+          <Component Type="AnchorComponent">
+            <Properties>
+              <Property Name="Preset" Value="TopCenter" />
+              <Property Name="Offset" Value="0,195" />
+            </Properties>
+          </Component>
+          <Component Type="LabelComponent">
+            <Properties>
+              <Property Name="Text" Value="Your 1 minute of shooting is up!" />
+              <!-- Neutral body text. -->
+              <Property Name="TextColor" Value="206,214,222" />
+            </Properties>
+          </Component>
+        </Components>
+      </EntityDefinition>
+
+      <EntityDefinition Type="GameObjectEntity" Id="score">
+        <Components>
+          <Component Type="AnchorComponent">
+            <Properties>
+              <Property Name="Preset" Value="TopCenter" />
+              <Property Name="Offset" Value="0,275" />
+            </Properties>
+          </Component>
+          <Component Type="LabelComponent">
+            <Properties>
+              <Property Name="Text" Value="Final Score: 0" />
+              <!-- Secondary accent (muted amber) — reward. -->
+              <Property Name="TextColor" Value="224,183,92" />
+              <Property Name="Scale" Value="1.5,1.5" />
+            </Properties>
+          </Component>
+        </Components>
+      </EntityDefinition>
+
+      <EntityDefinition Type="GameObjectEntity" Id="mutation">
+        <Components>
+          <Component Type="AnchorComponent">
+            <Properties>
+              <Property Name="Preset" Value="TopCenter" />
+              <Property Name="Offset" Value="0,355" />
+            </Properties>
+          </Component>
+          <Component Type="LabelComponent">
+            <Properties>
+              <Property Name="Text" Value="You escaped without mutations!" />
+              <!-- Primary accent (muted radioactive green) — mechanic recap. -->
+              <Property Name="TextColor" Value="176,204,120" />
+            </Properties>
+          </Component>
+        </Components>
+      </EntityDefinition>
+
+      <EntityDefinition Type="GameObjectEntity" Id="restartButton">
+        <Components>
+          <!-- TopCenter anchor: pivots on the button plate (BackgroundSize); offset 460 = plate top. -->
+          <Component Type="AnchorComponent">
+            <Properties>
+              <Property Name="Preset" Value="TopCenter" />
+              <Property Name="Offset" Value="0,460" />
+            </Properties>
+          </Component>
+          <Component Type="ButtonComponent">
+            <Properties>
+              <Property Name="Text" Value="Play Again" />
+              <!-- Native 0.23.1 plate (see start_menu): fixed 192x64 plate at 1.3 scale
+                   (250x83 on screen), tinted, hit-tested on the same bounds; text centered. -->
+              <Property Name="BackgroundAsset" Value="Sprites/ui_button_sprite.xml" />
+              <Property Name="BackgroundColor" Value="58,68,86" />
+              <Property Name="Width" Value="192" />
+              <Property Name="Height" Value="64" />
+              <Property Name="PaddingX" Value="24" />
+              <Property Name="PaddingY" Value="12" />
+              <Property Name="TextColor" Value="255,255,255" />
+              <Property Name="Opacity" Value="1" />
+              <Property Name="Scale" Value="1.3,1.3" />
+            </Properties>
+          </Component>
+          <Bind Event="Clicked" Command="StartGame" />
+        </Components>
+      </EntityDefinition>
+
+      <EntityDefinition Type="GameObjectEntity" Id="menuButton">
+        <Components>
+          <!-- TopCenter anchor: pivots on the button plate (BackgroundSize); offset 550 = plate top
+                   (83px plate + 7px gap below Play Again, whose plate top is 460). -->
+          <Component Type="AnchorComponent">
+            <Properties>
+              <Property Name="Preset" Value="TopCenter" />
+              <Property Name="Offset" Value="0,550" />
+            </Properties>
+          </Component>
+          <Component Type="ButtonComponent">
+            <Properties>
+              <Property Name="Text" Value="Main Menu" />
+              <!-- Native 0.23.1 plate (see start_menu): fixed 192x64 plate at 1.3 scale
+                   (250x83 on screen), tinted, hit-tested on the same bounds; text centered. -->
+              <Property Name="BackgroundAsset" Value="Sprites/ui_button_sprite.xml" />
+              <Property Name="BackgroundColor" Value="58,68,86" />
+              <Property Name="Width" Value="192" />
+              <Property Name="Height" Value="64" />
+              <Property Name="PaddingX" Value="24" />
+              <Property Name="PaddingY" Value="12" />
+              <Property Name="TextColor" Value="255,255,255" />
+              <Property Name="Opacity" Value="1" />
+              <Property Name="Scale" Value="1.3,1.3" />
+            </Properties>
+          </Component>
+          <Bind Event="Clicked" Command="BackToMenu" />
+        </Components>
+      </EntityDefinition>
+    </Children>
+  </EntityDefinition>
+      </Entities>
+    </System>
+  </GameSystems></Scene>

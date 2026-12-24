@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Shared ShootingGallery library: game components, shared boot setup, and the
+       shared Content sources (XML scenes, prefabs, sprites, audio, effects,
+       fonts). Platform-specific deployment heads live in the sibling folders
+       ShootingGallery.Desktop (DesktopGL) and ShootingGallery.Web (WebGL2);
+       each head builds the shared Content for its own platform via its own
+       MonoGameContentReference to Content/Content.mgcb. Assembly name and
+       namespaces are unchanged from the original single-project layout. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>ShootingGallery</RootNamespace>
+    <AssemblyName>ShootingGallery</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 0.23.1: GUI is entity components (Myra removed), target framework moved to .NET 10.
+         0.23.1 makes Label/Button Scale settable from XML and adds button Width/Height/Padding/TextColor/Opacity. -->
+    <PackageReference Include="CoreEssentials-MonoGame" Version="0.23.1" />
+    <!-- DesktopGL is the platform-neutral reference for the XNA API surface; the
+         deployment heads provide the real runtime. -->
+    <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.2.1105">
+      <PrivateAssets>All</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <!-- Keep Content sources out of the library's own output: each deployment
+       head's content builder task consumes them (see ShootingGallery.Desktop). -->
+  <ItemGroup>
+    <Content Remove="Content\**" />
+    <None Remove="Content\**" />
+  </ItemGroup>
+
+  <!-- Deployment heads are sibling folders, so their sources are not part of
+       the library (kept explicit in case a head is ever nested under this one). -->
+  <ItemGroup>
+    <Compile Remove="..\ShootingGallery.Desktop\**" />
+    <Compile Remove="..\ShootingGallery.Web\**" />
+    <None Remove="..\ShootingGallery.Desktop\**" />
+    <None Remove="..\ShootingGallery.Web\**" />
+    <Content Remove="..\ShootingGallery.Desktop\**" />
+    <Content Remove="..\ShootingGallery.Web\**" />
+  </ItemGroup>
+</Project>
