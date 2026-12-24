@@ -1,0 +1,272 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Start menu, fully data-driven with CE's anchored GUI (CE strict scene format).
+  A root GameObjectEntity carries the CanvasComponent; each label/button is a child of
+  AnchorComponent + Label/Button component. The START MUTATION button click is bound
+  declaratively (<Bind> to MenuCommandsComponent.StartGame). The two decorative radiation
+  popups are static entities referencing the Popup prefab, with per-instance overrides.
+-->
+<Scene>
+  <GameSystems>
+    <System Type="EntitySystem">
+      <Prefabs>
+        <Prefab Name="Popup" Asset="Prefabs/popup.xml" />
+      </Prefabs>
+      <Entities>
+  <!-- Full-screen backdrop: a plain SpriteComponent (no instanced-registration) so the entity
+       system routes it to the back-most pass, behind the GUI text and every z-layered sprite. -->
+  <EntityDefinition Type="GameObjectEntity" Id="background">
+    <Position X="640" Y="360" />
+    <Components>
+      <Component Type="SpriteComponent">
+        <Properties>
+          <Property Name="SpriteAsset" Value="Sprites/background_sprite.xml" />
+          <Property Name="Origin" Value="0.5,0.5" />
+        </Properties>
+      </Component>
+    </Components>
+  </EntityDefinition>
+
+  <!-- Background music: a scene-persistent entity (persist tag) carried across EVERY LoadScene as the
+       SAME live instance, so it never stops or restarts on transitions. MusicComponent reads the active
+       scene each frame and glides its pitch (slow menu -> normal play -> very-slow game-over). PlayOnAttach
+       is false: the component starts it on its first Update (once CE's AssetManager is ready) and dedupes,
+       so returning to this scene can't spawn a second track. -->
+  <EntityDefinition Type="GameObjectEntity" Id="backgroundMusic">
+    <Position X="0" Y="0" />
+    <Tags>
+      <Tag Name="persist" />
+    </Tags>
+    <Components>
+      <Component Type="AudioSourceComponent">
+        <Properties>
+          <Property Name="SoundAsset" Value="Audio/music_gameplay_sound.xml" />
+          <Property Name="Loop" Value="true" />
+          <Property Name="Channel" Value="Music" />
+          <Property Name="PlayOnAttach" Value="false" />
+        </Properties>
+      </Component>
+      <Component Type="MusicComponent" />
+    </Components>
+  </EntityDefinition>
+
+  <EntityDefinition Type="GameObjectEntity" Id="hud">
+    <Position X="0" Y="0" />
+    <Components>
+      <Component Type="CanvasComponent" />
+      <Component Type="AnchorComponent">
+        <Properties>
+          <Property Name="Preset" Value="TopLeft" />
+          <Property Name="Offset" Value="0,0" />
+        </Properties>
+      </Component>
+      <!-- Command target for the <Bind>-wired button below (no FindById + subscribe code). -->
+      <Component Type="MenuCommandsComponent" />
+            <!-- Hides CE's debug sticky log (must run after the overlay exists, so it lives in a component). -->
+            <Component Type="HideDebugLogComponent" />
+      </Components>
+    <Children>
+      <EntityDefinition Type="GameObjectEntity" Id="title">
+        <Components>
+          <!-- TopCenter anchor: AnchorComponent pivots on the label's rendered size, so the
+               text is centered on the anchor point (viewport is the canvas rect). -->
+          <Component Type="AnchorComponent">
+            <Properties>
+              <Property Name="Preset" Value="TopCenter" />
+              <Property Name="Offset" Value="0,100" />
+            </Properties>
+          </Component>
+          <Component Type="LabelComponent">
+            <Properties>
+              <Property Name="Text" Value="URANIUM REVOLVER" />
+              <!-- Primary accent (muted radioactive green) — the single hero color on this screen. -->
+              <Property Name="TextColor" Value="176,204,120" />
+              <Property Name="Scale" Value="2.5,2.5" />
+            </Properties>
+          </Component>
+        </Components>
+      </EntityDefinition>
+
+      <EntityDefinition Type="GameObjectEntity" Id="subtitle">
+        <Components>
+          <Component Type="AnchorComponent">
+            <Properties>
+              <Property Name="Preset" Value="TopCenter" />
+              <Property Name="Offset" Value="0,155" />
+            </Properties>
+          </Component>
+          <Component Type="LabelComponent">
+            <Properties>
+              <Property Name="Text" Value="A Radioactive Shooting Gallery" />
+              <!-- Secondary (cool grey-blue) — de-emphasized under the hero title. -->
+              <Property Name="TextColor" Value="158,173,190" />
+              <Property Name="Scale" Value="1.5,1.5" />
+            </Properties>
+          </Component>
+        </Components>
+      </EntityDefinition>
+
+      <EntityDefinition Type="GameObjectEntity" Id="line1">
+        <Components>
+          <Component Type="AnchorComponent">
+            <Properties>
+              <Property Name="Preset" Value="TopCenter" />
+              <Property Name="Offset" Value="0,235" />
+            </Properties>
+          </Component>
+          <Component Type="LabelComponent">
+            <Properties>
+              <Property Name="Text" Value="Shoot targets to score points and accumulate radiation" />
+              <!-- Neutral body text (soft off-white, not pure white — easier on the eyes). -->
+              <Property Name="TextColor" Value="206,214,222" />
+            </Properties>
+          </Component>
+        </Components>
+      </EntityDefinition>
+
+      <EntityDefinition Type="GameObjectEntity" Id="line2">
+        <Components>
+          <Component Type="AnchorComponent">
+            <Properties>
+              <Property Name="Preset" Value="TopCenter" />
+              <Property Name="Offset" Value="0,285" />
+            </Properties>
+          </Component>
+          <Component Type="LabelComponent">
+            <Properties>
+              <Property Name="Text" Value="Mutations will give you extra arms to shoot with" />
+              <!-- Neutral body text. -->
+              <Property Name="TextColor" Value="206,214,222" />
+            </Properties>
+          </Component>
+        </Components>
+      </EntityDefinition>
+
+      <EntityDefinition Type="GameObjectEntity" Id="line3">
+        <Components>
+          <Component Type="AnchorComponent">
+            <Properties>
+              <Property Name="Preset" Value="TopCenter" />
+              <Property Name="Offset" Value="0,335" />
+            </Properties>
+          </Component>
+          <Component Type="LabelComponent">
+            <Properties>
+              <Property Name="Text" Value="Avoid radioactive bombs or face instant death!" />
+              <!-- Neutral body text — the alarm is carried by the WARNING line below. -->
+              <Property Name="TextColor" Value="206,214,222" />
+            </Properties>
+          </Component>
+        </Components>
+      </EntityDefinition>
+
+      <EntityDefinition Type="GameObjectEntity" Id="warning">
+        <Components>
+          <Component Type="AnchorComponent">
+            <Properties>
+              <Property Name="Preset" Value="TopCenter" />
+              <Property Name="Offset" Value="0,385" />
+            </Properties>
+          </Component>
+          <Component Type="LabelComponent">
+            <Properties>
+              <Property Name="Text" Value="WARNING: Extreme Radiation Exposure!" />
+              <!-- Danger (muted terracotta red) — the single alarm accent on this screen. -->
+              <Property Name="TextColor" Value="214,106,92" />
+              <Property Name="Scale" Value="1.2,1.2" />
+            </Properties>
+          </Component>
+        </Components>
+      </EntityDefinition>
+
+      <EntityDefinition Type="GameObjectEntity" Id="startButton">
+        <Components>
+          <!-- TopCenter anchor: pivots on the button plate (BackgroundSize), so the anchor point
+                   is the plate's top-centre; offset 490 puts the plate top at y=490. -->
+          <Component Type="AnchorComponent">
+            <Properties>
+              <Property Name="Preset" Value="TopCenter" />
+              <Property Name="Offset" Value="0,490" />
+            </Properties>
+          </Component>
+          <Component Type="ButtonComponent">
+            <Properties>
+              <Property Name="Text" Value="START MUTATION" />
+              <!-- Native 0.23.1 plate: the button draws the Kenney sprite stretched to its own
+                   BackgroundSize, tinted dark slate, and hit-tests the same bounds — plate, text
+                   and clickable area can never drift apart. Text alignment defaults to
+                   Center/Center. Width/Height fix the plate at the sprite's native 192x64
+                   (x1.3 scale = 250x83 on screen); Padding is
+                   only a fallback for auto-sizing, so it is set generously. -->
+              <Property Name="BackgroundAsset" Value="Sprites/ui_button_sprite.xml" />
+              <Property Name="BackgroundColor" Value="58,68,86" />
+              <Property Name="Width" Value="192" />
+              <Property Name="Height" Value="64" />
+              <Property Name="PaddingX" Value="24" />
+              <Property Name="PaddingY" Value="12" />
+              <Property Name="TextColor" Value="255,255,255" />
+              <Property Name="Opacity" Value="1" />
+              <Property Name="Scale" Value="1.3,1.3" />
+            </Properties>
+          </Component>
+          <Bind Event="Clicked" Command="StartGame" />
+        </Components>
+      </EntityDefinition>
+
+      <EntityDefinition Type="GameObjectEntity" Id="footer">
+        <Components>
+          <!-- BottomCenter anchor: pivots on the label's rendered size, centering the text. -->
+          <Component Type="AnchorComponent">
+            <Properties>
+              <Property Name="Preset" Value="BottomCenter" />
+              <Property Name="Offset" Value="0,-80" />
+            </Properties>
+          </Component>
+          <Component Type="LabelComponent">
+            <Properties>
+              <Property Name="Text" Value="Created with Uranium Power - Warning: May Cause Mutations" />
+              <!-- Muted grey + reduced opacity — least important, recedes to the background. -->
+              <Property Name="TextColor" Value="120,132,144" />
+              <Property Name="Opacity" Value="0.8" />
+            </Properties>
+          </Component>
+        </Components>
+      </EntityDefinition>
+    </Children>
+  </EntityDefinition>
+
+        <!-- Decorative radiation popups: static instances of the Popup prefab. Positions are
+             fixed relative to the window center (640,360) at +/-300 on X. Text is set via <Overrides>
+             because both FloatingPopUpComponent and LabelComponent expose a "Text" property
+             (a flat Text="..." override would be ambiguous). -->
+        <EntityDefinition Source="Popup" Id="popupLeft">
+          <Position X="340" Y="360" />
+          <Overrides>
+            <Component Type="FloatingPopUpComponent">
+              <Property Name="Text" Value="☢️ RADIATION ☢️" />
+              <!-- Primary accent (muted radioactive green). -->
+              <Property Name="TextColor" Value="176,204,120,255" />
+              <Property Name="Scale" Value="1.5" />
+              <Property Name="Duration" Value="5" />
+              <Property Name="RadiationEffect" Value="true" />
+            </Component>
+          </Overrides>
+        </EntityDefinition>
+
+        <EntityDefinition Source="Popup" Id="popupRight">
+          <Position X="940" Y="360" />
+          <Overrides>
+            <Component Type="FloatingPopUpComponent">
+              <Property Name="Text" Value="☢️ RADIATION ☢️" />
+              <!-- Primary accent (muted radioactive green). -->
+              <Property Name="TextColor" Value="176,204,120,255" />
+              <Property Name="Scale" Value="1.5" />
+              <Property Name="Duration" Value="5" />
+              <Property Name="RadiationEffect" Value="true" />
+            </Component>
+          </Overrides>
+        </EntityDefinition>
+      </Entities>
+    </System>
+  </GameSystems>
+</Scene>

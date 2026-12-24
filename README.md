@@ -4,49 +4,40 @@ A Simple Shooting Gallery game like Duck hunt to learn the Monogame Framework.
 
 ## Setup
 
-The game engine is [CoreEssentials-MonoGame](https://github.com/LeoTheLegion/core-essentials-monogame),
-consumed from **GitHub Packages** (not nuget.org). It needs a one-time auth setup:
+Prerequisites: the **.NET 10 SDK** (pinned by `global.json`) and, for the web
+head only, the `wasm-tools` workload and a locally built MonoGame clone —
+see [docs/WebBuild.md](docs/WebBuild.md).
 
-1. **Create a token** — GitHub → Settings → Developer settings → Personal access tokens →
-   Tokens (classic) → generate with the **`read:packages`** scope only.
+The game engine is [CoreEssentials-MonoGame](https://github.com/LeoTheLegion/core-essentials-monogame)
+(`CoreEssentials-MonoGame` 0.23.1), restored from **nuget.org** — no token or
+feed setup needed.
 
-2. **Set it as an environment variable** (once, per machine):
+### Desktop
 
-   ```powershell
-   [Environment]::SetEnvironmentVariable("GITHUB_PACKAGES_TOKEN", "ghp_YOUR_TOKEN", "User")
-   ```
-
-   Open a *new* terminal after this so the variable is picked up.
-
-3. **Restore & build**:
-
-   ```powershell
-   dotnet restore ShootingGallery.csproj
-   dotnet build ShootingGallery.csproj
-   ```
-
-### How it works (and two gotchas that cost hours)
-
-`nuget.config` declares the feed and resolves the token from the environment variable —
-**no secret is stored in any file**:
-
-```xml
-<packageSources>
-  <add key="github-packages" value="https://nuget.pkg.github.com/leothelegion/index.json" />
-</packageSources>
-<packageSourceCredentials>
-  <!-- The element name MUST match the source KEY above, not the URL. -->
-  <github-packages>
-    <add key="Username" value="LeoTheLegion" />
-    <add key="ClearTextPassword" value="%GITHUB_PACKAGES_TOKEN%" />
-  </github-packages>
-</packageSourceCredentials>
+```powershell
+dotnet build ShootingGallery.Desktop/ShootingGallery.Desktop.csproj
+dotnet run --project ShootingGallery.Desktop/ShootingGallery.Desktop.csproj
 ```
 
-- **Credential element name = source key.** A mismatched key (e.g. the feed URL) silently sends
-  *no* auth at all → `401 Unauthorized` on every restore, even with a valid token.
-- **Env-var syntax is `%VAR%`.** NuGet expands config values with .NET's
-  `Environment.ExpandEnvironmentVariables`, which only understands `%VAR%` — not `$(VAR)` or `$VAR`.
+Or build/run the whole solution (`ShootingGallery.sln`), which includes the
+shared library, the Desktop head, and the Web head. The Desktop head restores
+the `dotnet-mgcb` tools from the repo-root `.config/dotnet-tools.json` manifest
+on build, so the manifest is found from any project folder.
+
+### Web (WebGL2)
+
+Requires `MONOGAME_PATH` pointing at a MonoGame clone with the WebGL2 runtime
+packages built into `%MONOGAME_PATH%\Artifacts\nuget`, plus
+`dotnet workload install wasm-tools`. Then:
+
+```powershell
+$env:MONOGAME_PATH = "C:\repo\MonoGame"
+./scripts/serve-web.ps1
+```
+
+This publishes `ShootingGallery.Web` and serves it at
+http://localhost:8080/. See [docs/WebBuild.md](docs/WebBuild.md) for details
+and web limitations.
 
 ## Scope
 
