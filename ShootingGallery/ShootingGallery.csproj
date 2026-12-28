@@ -17,7 +17,7 @@
     <!-- 0.23.2: points at MonoGame fork (local feed) with Emscripten audio
          catch-up fix. Will move back to NuGet.org once the fix lands in a
          stock MonoGame release. -->
-    <PackageReference Include="CoreEssentials-MonoGame" Version="0.23.3" />
+    <PackageReference Include="CoreEssentials-MonoGame" Version="0.23.2" />
     <!-- DesktopGL is the platform-neutral reference for the XNA API surface; the
          deployment heads provide the real runtime. -->
     <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.2.1105">
