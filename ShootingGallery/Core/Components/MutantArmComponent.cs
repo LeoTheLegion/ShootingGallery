@@ -1,0 +1,128 @@
+using System;
+using System.Collections.Generic;
+using CoreEssentials.Assets;
+using CoreEssentials.GameSystems.EntitySystems.EntityOOPSystem;
+using CoreEssentials.GameSystems.EntitySystems.EntityOOPSystem.Components;
+using CoreEssentials.GameSystems.EntitySystems.EntityOOPSystem.Components.BuiltIn;
+using Microsoft.Xna.Framework;
+
+namespace ShootingGallery.Core;
+
+/// <summary>
+/// Owns the player's first-person mutated arms. The game is first person: there is always
+/// exactly ONE crosshair (on the crosshair entity); mutation is shown by arms growing out of
+/// the SCREEN EDGES, each anchored to the screen-space HUD canvas via AnchorComponent — never
+/// near the cursor.
+///
+/// Slot layout (going around the screen perimeter):
+///   level 0 (start):  base arm, bottom-right corner reaching up-left (the cowboy's own arm)
+///   level 1:          + left edge, reaching right
+///   level 2:          + right edge, reaching left (mirrored)
+///   level 3:          + bottom-left corner, reaching up-right
+///
+/// The arm sprite (Sprites/mutant_arm_sprite.xml) is authored reaching in from the LEFT edge
+/// with its origin at the left edge, vertically centered; right-side slots mirror it with a
+/// negative X scale. This component is declared on the crosshair entity (it needs the same
+/// OnShoot plumbing) but the arms are scene-level siblings, not children of the crosshair.
+/// </summary>
+public class MutantArmComponent : EntityComponent
+{
+    // Arm sprite descriptor + draw scale. The art is 512x512; ~0.55 keeps the arms from
+    // crowding the play area on a 1280x720 screen.
+    private const string ArmSpriteAsset = "Sprites/mutant_arm_sprite.xml";
+    private const float ArmScale = 0.55f;
+
+    // Drawn above targets (0) and the crosshair (10).
+    private const int ArmZLayer = 11;
+
+    // Maximum number of EXTRA (mutated) arms; the base arm is always present.
+    private const int MaxMutationLevel = 3;
+
+    /// <summary>One screen-edge slot: anchor preset, pixel offset, and whether to mirror.</summary>
+    private readonly record struct ArmSlot(AnchorPreset Preset, Vector2 Offset, bool Mirror);
+
+    // Order matters: slot i appears when mutation level reaches i+1.
+    private static readonly ArmSlot[] Slots =
+    {
+        new ArmSlot(AnchorPreset.MiddleLeft,  new Vector2(0, -60), false), // level 1: left edge
+        new ArmSlot(AnchorPreset.MiddleRight, new Vector2(0, -60), true),  // level 2: right edge
+        new ArmSlot(AnchorPreset.BottomLeft,  new Vector2(60, 0),  false), // level 3: bottom-left
+    };
+
+    private int _mutationLevel;
+    private readonly List<Entity> _arms = new();
+    private Sprite _armSprite;
+
+    /// <summary>The current number of extra (mutated) arms (0-3).</summary>
+    public int MutationLevel => _mutationLevel;
+
+    /// <summary>Total arms visible (base arm + mutated arms).</summary>
+    public int TotalArmCount => _mutationLevel + 1;
+
+    public override void OnAttach()
+    {
+        // The base arm is the cowboy's own: visible from the very start of the round.
+        RebuildArms();
+    }
+
+    /// <summary>Rebuilds the mutated arms for the given extra-arm level (0-3).</summary>
+    public void SetMutationLevel(int level)
+    {
+        _mutationLevel = Math.Clamp(level, 0, MaxMutationLevel);
+        RebuildArms();
+    }
+
+    private void RebuildArms()
+    {
+        foreach (var arm in _arms)
+            arm.Destroy();
+        _arms.Clear();
+
+        var es = EntitySystem;
+        if (es == null)
+            return;
+
+        if (_armSprite == null)
+            _armSprite = AssetManager.LoadAsset<Sprite>(ArmSpriteAsset);
+
+        // Base arm: bottom-right corner, reaching up-left into the scene. Mirrored so the
+        // left-authored sprite points inward from the right side.
+        SpawnAnchoredArm(es, AnchorPreset.BottomRight, new Vector2(-60, 0), mirror: true);
+
+        // Mutated arms: one per unlocked slot, going around the perimeter.
+        for (int i = 0; i < _mutationLevel && i < Slots.Length; i++)
+            SpawnAnchoredArm(es, Slots[i].Preset, Slots[i].Offset, Slots[i].Mirror);
+    }
+
+    private void SpawnAnchoredArm(EntitySystem es, AnchorPreset preset, Vector2 offset, bool mirror)
+    {
+        var arm = es.CreateEntity<GameObjectEntity>();
+
+        var anchor = new AnchorComponent(preset, offset);
+        arm.AddComponent(anchor);
+
+        var spriteComponent = arm.AddComponent(new SpriteComponent(_armSprite));
+        if (mirror)
+            arm.Scale = new Vector2(-ArmScale, ArmScale);
+        else
+            arm.Scale = new Vector2(ArmScale);
+
+        arm.RegisterForInstancedRendering(_armSprite);
+        arm.SetZLayer(ArmZLayer);
+
+        _arms.Add(arm);
+    }
+
+    public override void OnDetach()
+    {
+        foreach (var arm in _arms)
+            arm.Destroy();
+        _arms.Clear();
+
+        if (_armSprite != null)
+        {
+            AssetManager.UnloadAsset<Sprite>(_armSprite.Name);
+            _armSprite = null;
+        }
+    }
+}

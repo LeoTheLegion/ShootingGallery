@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using CoreEssentials.Assets;
 using CoreEssentials.GameSystems.EntitySystems.EntityOOPSystem;
 using CoreEssentials.GameSystems.EntitySystems.EntityOOPSystem.Components;
 using CoreEssentials.GameSystems.EntitySystems.EntityOOPSystem.Components.BuiltIn;
@@ -10,9 +9,11 @@ using Microsoft.Xna.Framework;
 namespace ShootingGallery.Core;
 
 /// <summary>
-/// The player's crosshair as a component: mouse-following, click-to-shoot, and mutated
-/// arms (child entities). Rendering is handled by the entity's own SpriteComponent declared
-/// in the scene XML; this component only owns the arm sprites.
+/// The player's crosshair as a component: mouse-following and click-to-shoot, plus the
+/// random-shot logic for mutated arms. Rendering is handled by the entity's own
+/// SpriteComponent declared in the scene XML. The mutated arms themselves live on the
+/// sibling MutantArmComponent (first-person, anchored to the screen edges) — this component
+/// only tracks the arm count so random shots know how many are available.
 /// </summary>
 public class CrosshairComponent : EntityComponent
 {
@@ -33,18 +34,11 @@ public class CrosshairComponent : EntityComponent
         }
     }
 
-    // Glowing green + 0.8 scale matches the previous hand-drawn arm render.
-    private static readonly Color ArmColor = new Color(0, 255, 0, 200);
-    private const float ArmScale = 0.8f;
-    private const float ArmDistanceFromCenter = 40f;
-
-    private int _mutationLevel;
-    private readonly List<Entity> _arms = new();
-    private Sprite _armSprite;
+    private MutantArmComponent _arms;
     private bool _disabled;
 
     /// <summary>The current number of extra (mutated) arms.</summary>
-    public int MutationLevel => _mutationLevel;
+    public int MutationLevel => _arms?.MutationLevel ?? 0;
 
     public override void OnAttach()
     {
@@ -63,6 +57,9 @@ public class CrosshairComponent : EntityComponent
         var click = Owner.GetComponent<MouseClickComponent>();
         if (click != null)
             click.Clicked += HandleClick;
+
+        // The mutated arms live on a sibling component (screen-edge anchored, first person).
+        _arms = Owner.GetComponent<MutantArmComponent>();
     }
 
     /// <summary>Player click handler: ignores input while disabled (e.g. the bomb detonation beat).</summary>
@@ -79,46 +76,19 @@ public class CrosshairComponent : EntityComponent
     /// <summary>Re-enables player shooting after a disable.</summary>
     public void Enable() => _disabled = false;
 
-    /// <summary>Rebuilds the mutated arms around the crosshair for the given level (0-3).</summary>
+    /// <summary>Forwards the mutation level to the screen-edge arm component (0-3 extra arms).</summary>
     public void SetMutationLevel(int level)
     {
-        _mutationLevel = Math.Clamp(level, 0, 3);
-
-        // Remove existing arms (destroyed entities are cleaned up by the system next frame)
-        foreach (var arm in _arms)
-            arm.Destroy();
-        _arms.Clear();
-
-        var es = EntitySystem;
-        if (es == null || _mutationLevel <= 0)
-            return;
-
-        // Distribute arms evenly around the main crosshair as child entities, so they
-        // inherit its position and follow it for free.
-        for (int i = 0; i < _mutationLevel; i++)
-        {
-            float angle = (float)(i * (2 * Math.PI / _mutationLevel));
-            Vector2 offset = new Vector2(
-                (float)Math.Cos(angle) * ArmDistanceFromCenter,
-                (float)Math.Sin(angle) * ArmDistanceFromCenter
-            );
-
-            var arm = es.CreateEntity<GameObjectEntity>();
-            arm.LocalPosition = offset;
-            arm.LocalRotation = angle;
-            SetupArmSprite(arm);
-            Owner.AddChild(arm);
-            _arms.Add(arm);
-        }
+        _arms?.SetMutationLevel(level);
     }
 
     /// <summary>Triggers a random shot aimed at a fully-grown standard target.</summary>
     public void TriggerRandomShot()
     {
-        if (_disabled || _mutationLevel <= 0 || _arms.Count == 0)
+        if (_disabled || _arms == null || _arms.MutationLevel <= 0)
             return;
 
-        int randomArm = GameRandom.Next(1, _arms.Count + 1); // 1..N
+        int randomArm = GameRandom.Next(1, _arms.MutationLevel + 1); // 1..N
         Vector2 shotPosition = GetRandomShotPosition(EntitySystem);
 
         if (shotPosition.X >= 0 && shotPosition.Y >= 0)
@@ -154,28 +124,4 @@ public class CrosshairComponent : EntityComponent
         return new Vector2(-1, -1);
     }
 
-    private void SetupArmSprite(Entity arm)
-    {
-        if (_armSprite == null)
-            _armSprite = AssetManager.LoadAsset<Sprite>("Sprites/crosshair_sprite.xml");
-
-        var spriteComponent = arm.AddComponent(new SpriteComponent(_armSprite));
-        spriteComponent.Color = ArmColor;
-        arm.Scale = new Vector2(ArmScale);
-        arm.RegisterForInstancedRendering(_armSprite);
-        arm.SetZLayer(10);
-    }
-
-    public override void OnDetach()
-    {
-        foreach (var arm in _arms)
-            arm.Destroy();
-        _arms.Clear();
-
-        if (_armSprite != null)
-        {
-            AssetManager.UnloadAsset<Sprite>(_armSprite.Name);
-            _armSprite = null;
-        }
-    }
 }

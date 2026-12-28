@@ -258,6 +258,10 @@
         </Properties>
       </Component>
       <Component Type="MouseClickComponent" />
+      <!-- First-person mutated arms: scene-level entities anchored to the screen edges
+           (bottom-right base arm from round start, more as radiation mutates the cowboy).
+           Declared before CrosshairComponent so it can resolve it on attach. -->
+      <Component Type="MutantArmComponent" />
       <Component Type="CrosshairComponent" />
     </Components>
   </EntityDefinition>
