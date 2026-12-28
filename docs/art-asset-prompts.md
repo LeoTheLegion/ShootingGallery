@@ -180,49 +180,66 @@ watermark.
 
 ---
 
-## Optional: cowboy + mutation arms (future GDD features)
+## Mutation arms — first-person HUD sprites (future GDD feature)
 
-The GDD's mutation mechanic (extra arms with revolvers) isn't in the current build yet,
-but if you implement it, these prompts cover the characters:
+Design note: the game is **first person**. There is always exactly **one crosshair**
+that follows the mouse — never multiple crosshairs. Mutation is shown by **arms growing
+out of the screen edges** (bottom, then sides), each in first-person perspective and
+holding a revolver. The player starts with one arm (bottom-center/right, holding the
+revolver); each mutation adds another arm anchored at the next screen-edge position,
+going around the screen perimeter — not near the cursor.
 
-### Cowboy (base)
+So the needed assets are **first-person arm+revolver sprites anchored at the screen
+edge**, not full-body cowboy portraits. Generate each arm variant as a standalone
+sprite that will be pinned to a screen edge and rotated/aimed toward targets.
 
-```text
-A cartoon western gunslinger cowboy, front-facing, full body, centered in a square
-512x512 canvas, PNG with transparent background. Exaggerated caricature proportions:
-big shoulders, small legs, duster hat, bandana, gun belt with a single revolver in a
-holster, one hand raised holding the revolver pointed at the viewer. Confident smirk.
-Stylized western video-game art, vibrant colors, bold clean outlines, soft cel
-shading. Exactly one character, fully inside the canvas with clear transparent margin
-on all sides — no fragments of other images, no stray marks at the edges, no
-checkerboard pattern, no text, no watermark.
-```
-
-### Mutated cowboy (extra arms)
+### Arm slot layout (for reference when placing sprites in-game)
 
 ```text
-The same cartoon western gunslinger cowboy as before, now mutated by radiation: three
-extra grotesque-but-comical arms sprouting from his torso and shoulders, each arm
-ending in a hand gripping a revolver, all arms pointed in different directions.
-Faint radioactive green glow and small green wisps around the mutation seams, a
-slight green tint on his skin. Exaggerated, funny, not horror-gory. Stylized western
-video-game art, vibrant colors, bold clean outlines, soft cel shading. Square 512x512
-canvas, PNG with transparent background. Exactly one character, fully inside the
-canvas with clear transparent margin on all sides — no fragments of other images, no
-stray marks at the edges, no checkerboard pattern, no text, no watermark.
+  ┌─────────────────────────────────┐
+  │  (4) left-upper    (5) right-upper │   <- later mutations
+  │  (3) left          ✛ cursor       │   <- side slots
+  │        (1) bottom-center          │   <- starting arm
+  └─────────────────────────────────┘
 ```
 
-### Extra arm only (sprite for attaching)
+### Arm 1 — starting arm (bottom-center, first person)
 
 ```text
-A single cartoon mutated arm sprite, side view, centered in a square 256x256 canvas,
-PNG with transparent background: a muscular arm in a rolled western sleeve, faint
-radioactive green glow at the shoulder joint where it attaches, hand gripping a small
-revolver pointed to the right. Stylized western video-game art, vibrant colors, bold
-clean outlines. Exactly one arm, fully inside the canvas with clear transparent margin
-on all sides — no fragments of other images, no stray marks at the edges, no
-checkerboard pattern, no text, no watermark.
+A first-person video-game HUD sprite: a single cartoon western gunslinger's arm and
+hand reaching up from the BOTTOM edge of the frame, seen from the player's own
+point of view (as if it is the viewer's arm), holding a silver revolver pointed
+straight up/forward into the scene. Only the forearm and hand are visible, cropped by
+the bottom edge of the image — the arm grows out of the bottom of the screen. Rolled
+western sleeve cuff, weathered skin. Stylized western video-game art, vibrant colors,
+bold clean outlines, soft cel shading. Square 512x512 canvas, PNG with transparent
+background above the arm. Exactly one arm, no fragments of other images, no stray
+marks, no checkerboard pattern, no text, no watermark.
 ```
+
+### Arm 2+ — mutated arm variants (side-anchored, first person)
+
+```text
+A first-person video-game HUD sprite: a single cartoon MUTATED western arm and hand
+reaching in from the LEFT edge of the frame, seen from the player's own point of view,
+holding a small revolver pointed forward into the scene. The arm is grotesque but
+comical: extra muscle bulk, faint radioactive green glowing veins and a green glow at
+the shoulder where it emerges from off-screen, slight green skin tint. Only the
+forearm and hand are visible, cropped by the left edge — the arm grows out of the side
+of the screen. Stylized western video-game art, vibrant colors, bold clean outlines,
+soft cel shading. Square 512x512 canvas, PNG with transparent background away from the
+arm. Exactly one arm, no fragments of other images, no stray marks, no checkerboard
+pattern, no text, no watermark.
+```
+
+> Generate a mirrored copy of the side arm for the right edge (or flip in-game). For
+> upper slots, reuse the side arm rotated, or generate an "upper" variant cropped by
+> the top corner.
+
+### Single crosshair (unchanged — one reticle, follows the mouse)
+
+The crosshair prompt in section 6 stays as-is: the game shows **one** crosshair at the
+cursor at all times. Do not generate per-arm crosshairs.
 
 ## After generating
 
@@ -237,6 +254,7 @@ checkerboard pattern, no text, no watermark.
 ## Status
 
 Generated assets have been applied on branch `feature/uranium-revolver-art-assets`
-(source zip: `third-party-assets/UraniumRevolver_Assets.zip`). The cowboy/mutation
-sprites (`cowboy.png`, `cowboy_mutated.png`, `cowboy_extra_arm.png`) are in the zip
-but not yet wired into Content — they're for the future mutation mechanic.
+(source zip: `third-party-assets/UraniumRevolver_Assets.zip`). The old cowboy sprites
+in that zip (`cowboy.png`, `cowboy_mutated.png`, `cowboy_extra_arm.png`) are
+**obsolete** — the mutation design changed to first-person screen-edge arms (see
+above), so regenerate those with the new prompts instead.
