@@ -16,8 +16,18 @@ namespace ShootingGallery.Core
 
         private void OnMouseDown(object sender, MouseEventArgs e)
         {
-            if (e.Button == MouseButton.Left)
-                Clicked?.Invoke(e.Position);
+            if (e.Button != MouseButton.Left)
+                return;
+
+            // Convert window pixels to logical coordinates so hit-testing against
+            // entity positions works on all platforms (WebGL reports device pixels).
+            var position = e.Position;
+            if (Game != null && Input.TryWindowToLogical(position, Game, out var logicalPosition))
+            {
+                position = logicalPosition;
+            }
+
+            Clicked?.Invoke(position);
         }
 
         public override void OnAttach()
