@@ -54,10 +54,10 @@ public class GameConfigComponent : EntityComponent
     public int GridCols { get; set; } = 5;                      // columns in the target grid
     // Spawn area: the center rectangle targets may occupy, inset from the screen edges
     // (px). Keeps targets off the side posts/barrels and the bottom counter.
-    public float SpawnAreaLeft { get; set; } = 160f;            // px inset from the left edge
-    public float SpawnAreaTop { get; set; } = 120f;             // px inset from the top edge (HUD band)
-    public float SpawnAreaRight { get; set; } = 160f;           // px inset from the right edge
-    public float SpawnAreaBottom { get; set; } = 120f;          // px inset from the bottom edge (counter)
+    public float SpawnAreaLeft { get; set; } = 230f;            // px inset from the left edge
+    public float SpawnAreaTop { get; set; } = 150f;             // px inset from the top edge (HUD band)
+    public float SpawnAreaRight { get; set; } = 230f;           // px inset from the right edge
+    public float SpawnAreaBottom { get; set; } = 170f;          // px inset from the bottom edge (counter)
 
     // ---- Scoring --------------------------------------------------------------
     public int ScoreRegularSmall { get; set; } = 5;

@@ -16,15 +16,18 @@ namespace ShootingGallery.Core;
 /// them (it only resolves a canvas up the parent chain); this component drives Position itself.
 ///
 /// Slot layout (going around the screen perimeter):
-///   level 0 (start):  base arm, bottom-right corner reaching up-left (the cowboy's own arm)
+///   level 0 (start):  base arm, bottom-center, gun tip just below the game area
+///                     (the cowboy's own arm)
 ///   level 1:          + left edge, reaching right
 ///   level 2:          + right edge, reaching left (mirrored)
 ///   level 3:          + bottom-left corner, reaching up-right
 ///
-/// Both arm sprites are authored reaching in from the LEFT edge with their origin at the
-/// left edge, vertically centered; right-side slots mirror them with a negative X scale.
-/// The base arm uses the clean gunslinger art (Sprites/mutant_arm_extra_sprite.xml); the
-/// extra mutation arms use the green-veined mutant art (Sprites/mutant_arm_sprite.xml).
+/// The extra mutation arms are authored reaching in from the LEFT edge with their origin
+/// at the left edge, vertically centered; right-side slots mirror them with a negative
+/// X scale. The base arm is a centered first-person gun view (Sprites/
+/// mutant_arm_extra_sprite.xml) whose origin is the left edge, vertically centered, so
+/// its X offset shifts it to screen center and its Y offset drops the gun tip just
+/// below the game area while the sleeve stays cut off at the screen bottom.
 /// This component is declared on the crosshair entity (it needs the same OnShoot plumbing)
 /// but the arms are scene-level siblings, not children of the crosshair.
 /// </summary>
@@ -115,11 +118,13 @@ public class MutantArmComponent : EntityComponent
         if (_extraArmSprite == null)
             _extraArmSprite = AssetManager.LoadAsset<Sprite>(ExtraArmSpriteAsset);
 
-        // Base arm: bottom-right corner, reaching up-left into the scene. Mirrored so the
-        // left-authored sprite points inward from the right side. X offset 0 pins the
-        // sprite's cut sleeve edge flush on the right screen edge; the -140 Y offset
-        // lifts the hand (top of the sprite) on screen.
-        SpawnAnchoredArm(es, new ArmSlot(AnchorPreset.BottomRight, new Vector2(0, -140), true), _baseArmSprite);
+        // Base arm: bottom-center, gun tip just below the game area. The sprite's
+        // origin is its left edge, vertically centered, so the -141 X offset centers
+        // the 512px-wide art on screen (640 - 141 = 499, the sprite's horizontal
+        // center at scale 0.55) and the -20 Y offset puts the gun tip (top of the
+        // sprite, ~135px above the origin at this scale) at y ~565, just below the
+        // spawn area's bottom edge (550), with the sleeve cut off at the screen bottom.
+        SpawnAnchoredArm(es, new ArmSlot(AnchorPreset.BottomCenter, new Vector2(-141, -20), false), _baseArmSprite);
 
         // Mutated arms: one per unlocked slot, going around the perimeter.
         for (int i = 0; i < _mutationLevel && i < Slots.Length; i++)

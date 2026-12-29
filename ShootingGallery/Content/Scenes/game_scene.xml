@@ -297,10 +297,10 @@
           <Property Name="TargetRadius" Value="45" />
           <Property Name="GridRows" Value="4" />
           <Property Name="GridCols" Value="5" />
-          <Property Name="SpawnAreaLeft" Value="160" />
-          <Property Name="SpawnAreaTop" Value="120" />
-          <Property Name="SpawnAreaRight" Value="160" />
-          <Property Name="SpawnAreaBottom" Value="120" />
+          <Property Name="SpawnAreaLeft" Value="230" />
+          <Property Name="SpawnAreaTop" Value="150" />
+          <Property Name="SpawnAreaRight" Value="230" />
+          <Property Name="SpawnAreaBottom" Value="170" />
           <!-- Scoring -->
           <Property Name="ScoreRegularSmall" Value="5" />
           <Property Name="ScoreRegularMedium" Value="10" />
