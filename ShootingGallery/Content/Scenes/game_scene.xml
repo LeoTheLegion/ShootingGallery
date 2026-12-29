@@ -295,7 +295,7 @@
           <Property Name="BombFadeDuration" Value="3.0" />
           <!-- Target size / grid -->
           <Property Name="TargetRadius" Value="45" />
-          <Property Name="GridRows" Value="5" />
+          <Property Name="GridRows" Value="4" />
           <Property Name="GridCols" Value="5" />
           <Property Name="GridTopMargin" Value="120" />
           <!-- Scoring -->
