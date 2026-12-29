@@ -182,6 +182,10 @@ public class TargetComponent : EntityComponent
     /// </summary>
     public void HandleShot(Vector2 shotPosition)
     {
+        // Duplicate shots can arrive before the destroyed entity is swept; ignore them.
+        if (_isDestroyed)
+            return;
+
         float distanceToShot = Vector2.Distance(Owner.Position, shotPosition);
 
         if (_config != null && distanceToShot < _config.TargetRadius * EffectiveScale)

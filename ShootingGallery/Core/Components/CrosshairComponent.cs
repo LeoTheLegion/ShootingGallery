@@ -36,6 +36,7 @@ public class CrosshairComponent : EntityComponent
 
     private MutantArmComponent _arms;
     private bool _disabled;
+    private bool _subscribed;
 
     /// <summary>The current number of extra (mutated) arms.</summary>
     public int MutationLevel => _arms?.MutationLevel ?? 0;
@@ -55,8 +56,11 @@ public class CrosshairComponent : EntityComponent
         // Fire OnShoot on a left-mouse click at the cursor position. MouseClickComponent must be
         // declared before this component in the scene XML so it exists by the time we attach.
         var click = Owner.GetComponent<MouseClickComponent>();
-        if (click != null)
+        if (click != null && !_subscribed)
+        {
+            _subscribed = true;
             click.Clicked += HandleClick;
+        }
 
         // The mutated arms live on a sibling component (screen-edge anchored, first person).
         _arms = Owner.GetComponent<MutantArmComponent>();

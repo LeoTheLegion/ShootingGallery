@@ -38,12 +38,14 @@ namespace ShootingGallery.Core
         {
             if (_initialized)
                 return;
-            _initialized = true;
 
             // The SpriteComponent is declared before this one in the scene, so it's attached by now.
+            // Only mark initialized once the sprite is actually loaded — otherwise a first Update
+            // before load would permanently skip registration, tint, and scale.
             var sprite = Owner.GetComponent<SpriteComponent>();
             if (sprite == null || sprite.Sprite == null)
                 return;
+            _initialized = true;
 
             // Without a registered batch texture the entity system routes this to the back-most
             // (no-texture) pass — the same pass as the background, where relative order is not

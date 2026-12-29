@@ -178,10 +178,12 @@ public class GameDirectorComponent : EntityComponent
             return;
 
         // Resolve balance configuration by tag (declared on the "GameConfig" entity in scene XML).
+        // Wait until the loader has applied the XML properties (OnAttach) — snapshotting
+        // RoundTime earlier latches the 60s default instead of the authored value.
         _config = es.GetEntitiesByTag("GameConfig")
             .Select(e => e.GetComponent<GameConfigComponent>())
             .FirstOrDefault(c => c != null);
-        if (_config == null)
+        if (_config == null || !_config.PropertiesApplied)
             return;
 
         // Allocate the grid and seed round state from the config values.

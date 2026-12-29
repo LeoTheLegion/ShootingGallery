@@ -27,6 +27,30 @@
     </Components>
   </EntityDefinition>
 
+  <!-- Dark back-plate behind the title + instruction text cluster: the bright desert
+       backdrop made the colored labels hard to read. Top-level UiPlateComponent entity
+       (same proven pattern as leftPanel/rightPanel in game_scene.xml): the plate renders
+       in the world z-layer pass below the GUI text overlay. The 192x64 panel sprite at
+       scale 4.6 spans 883x294, centered on (640, 240) — covers title (y=100) through
+       warning (y=385+). -->
+  <EntityDefinition Type="GameObjectEntity" Id="titlePanel">
+    <Position X="640" Y="240" />
+    <Components>
+      <Component Type="SpriteComponent">
+        <Properties>
+          <Property Name="SpriteAsset" Value="Sprites/ui_panel_sprite.xml" />
+          <Property Name="Origin" Value="0.5,0.5" />
+        </Properties>
+      </Component>
+      <Component Type="UiPlateComponent">
+        <Properties>
+          <Property Name="Tint" Value="44,52,66" />
+          <Property Name="Scale" Value="4.6" />
+        </Properties>
+      </Component>
+    </Components>
+  </EntityDefinition>
+
   <!-- Background music: a scene-persistent entity (persist tag) carried across EVERY LoadScene as the
        SAME live instance, so it never stops or restarts on transitions. MusicComponent reads the active
        scene each frame and glides its pitch (slow menu -> normal play -> very-slow game-over). PlayOnAttach

@@ -14,6 +14,18 @@ namespace ShootingGallery.Core;
 /// </summary>
 public class GameConfigComponent : EntityComponent
 {
+    /// <summary>
+    /// True once the scene loader has applied the XML &lt;Properties&gt; and fired OnAttach.
+    /// Consumers that snapshot config values (e.g. the round timer) must wait for this:
+    /// reading earlier latches the property defaults instead of the authored values.
+    /// </summary>
+    public bool PropertiesApplied { get; private set; }
+
+    public override void OnAttach()
+    {
+        PropertiesApplied = true;
+    }
+
     // ---- Game timing ----------------------------------------------------------
     public float RoundTime { get; set; } = 60f;                 // game length in seconds
     public float TimeMultiplierStart { get; set; } = 10f;       // starting score multiplier

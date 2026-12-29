@@ -11,8 +11,9 @@ namespace ShootingGallery.Core;
 /// <summary>
 /// Owns the player's first-person mutated arms. The game is first person: there is always
 /// exactly ONE crosshair (on the crosshair entity); mutation is shown by arms growing out of
-/// the SCREEN EDGES, each anchored to the screen-space HUD canvas via AnchorComponent — never
-/// near the cursor.
+/// the SCREEN EDGES, each positioned from the screen rect via AnchorComponent.ResolvePosition
+/// — never near the cursor. Arms are root entities, so AnchorComponent.Update cannot position
+/// them (it only resolves a canvas up the parent chain); this component drives Position itself.
 ///
 /// Slot layout (going around the screen perimeter):
 ///   level 0 (start):  base arm, bottom-right corner reaching up-left (the cowboy's own arm)
@@ -35,6 +36,10 @@ public class MutantArmComponent : EntityComponent
     // Drawn above targets (0) and the crosshair (10).
     private const int ArmZLayer = 11;
 
+    // Screen size in world units (matches GameDirectorComponent's WorldWidth/WorldHeight).
+    private const int ScreenWidth = 1280;
+    private const int ScreenHeight = 720;
+
     // Maximum number of EXTRA (mutated) arms; the base arm is always present.
     private const int MaxMutationLevel = 3;
 
@@ -50,7 +55,7 @@ public class MutantArmComponent : EntityComponent
     };
 
     private int _mutationLevel;
-    private readonly List<Entity> _arms = new();
+    private readonly List<(Entity Arm, ArmSlot Slot)> _arms = new();
     private Sprite _armSprite;
 
     /// <summary>The current number of extra (mutated) arms (0-3).</summary>
@@ -65,6 +70,19 @@ public class MutantArmComponent : EntityComponent
         RebuildArms();
     }
 
+    public override void Update(GameTime gameTime)
+    {
+        // AnchorComponent only positions entities under a canvas; these arms are root
+        // entities, so resolve their screen-edge positions here every frame.
+        var rect = new Rectangle(0, 0, ScreenWidth, ScreenHeight);
+        foreach (var (arm, slot) in _arms)
+        {
+            if (arm.Destroyed)
+                continue;
+            arm.Position = AnchorComponent.ResolvePosition(AnchorComponent.ToVector2(slot.Preset), slot.Offset, rect);
+        }
+    }
+
     /// <summary>Rebuilds the mutated arms for the given extra-arm level (0-3).</summary>
     public void SetMutationLevel(int level)
     {
@@ -74,7 +92,7 @@ public class MutantArmComponent : EntityComponent
 
     private void RebuildArms()
     {
-        foreach (var arm in _arms)
+        foreach (var (arm, _) in _arms)
             arm.Destroy();
         _arms.Clear();
 
@@ -87,22 +105,19 @@ public class MutantArmComponent : EntityComponent
 
         // Base arm: bottom-right corner, reaching up-left into the scene. Mirrored so the
         // left-authored sprite points inward from the right side.
-        SpawnAnchoredArm(es, AnchorPreset.BottomRight, new Vector2(-60, 0), mirror: true);
+        SpawnAnchoredArm(es, new ArmSlot(AnchorPreset.BottomRight, new Vector2(-60, 0), true));
 
         // Mutated arms: one per unlocked slot, going around the perimeter.
         for (int i = 0; i < _mutationLevel && i < Slots.Length; i++)
-            SpawnAnchoredArm(es, Slots[i].Preset, Slots[i].Offset, Slots[i].Mirror);
+            SpawnAnchoredArm(es, Slots[i]);
     }
 
-    private void SpawnAnchoredArm(EntitySystem es, AnchorPreset preset, Vector2 offset, bool mirror)
+    private void SpawnAnchoredArm(EntitySystem es, ArmSlot slot)
     {
         var arm = es.CreateEntity<GameObjectEntity>();
 
-        var anchor = new AnchorComponent(preset, offset);
-        arm.AddComponent(anchor);
-
-        var spriteComponent = arm.AddComponent(new SpriteComponent(_armSprite));
-        if (mirror)
+        arm.AddComponent(new SpriteComponent(_armSprite));
+        if (slot.Mirror)
             arm.Scale = new Vector2(-ArmScale, ArmScale);
         else
             arm.Scale = new Vector2(ArmScale);
@@ -110,12 +125,12 @@ public class MutantArmComponent : EntityComponent
         arm.RegisterForInstancedRendering(_armSprite);
         arm.SetZLayer(ArmZLayer);
 
-        _arms.Add(arm);
+        _arms.Add((arm, slot));
     }
 
     public override void OnDetach()
     {
-        foreach (var arm in _arms)
+        foreach (var (arm, _) in _arms)
             arm.Destroy();
         _arms.Clear();
 

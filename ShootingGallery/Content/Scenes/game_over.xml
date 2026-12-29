@@ -23,6 +23,29 @@
     </Components>
   </EntityDefinition>
 
+  <!-- Dark back-plate behind the GAME OVER / cause / score / mutation cluster: the bright desert
+       backdrop made the colored labels hard to read. Top-level UiPlateComponent entity, same proven
+       pattern as leftPanel/rightPanel in game_scene.xml: the plate renders in the world z-layer pass
+       below the GUI text overlay. The 192x64 panel sprite at scale 4.6 spans 883x294, centered on
+       (640, 240) — covers y 92.8..387.2 (labels at 95..355); buttons at 460/550 stay outside. -->
+  <EntityDefinition Type="GameObjectEntity" Id="summaryPanel">
+    <Position X="640" Y="240" />
+    <Components>
+      <Component Type="SpriteComponent">
+        <Properties>
+          <Property Name="SpriteAsset" Value="Sprites/ui_panel_sprite.xml" />
+          <Property Name="Origin" Value="0.5,0.5" />
+        </Properties>
+      </Component>
+      <Component Type="UiPlateComponent">
+        <Properties>
+          <Property Name="Tint" Value="44,52,66" />
+          <Property Name="Scale" Value="4.6" />
+        </Properties>
+      </Component>
+    </Components>
+  </EntityDefinition>
+
   <!-- Background music is the persist entity declared in start_menu.xml, carried into this scene as the
        SAME live instance; MusicComponent glides it to a very slow pitch automatically on entry. -->
 
