@@ -52,7 +52,12 @@ public class GameConfigComponent : EntityComponent
     public int TargetRadius { get; set; } = 45;                 // hit radius for targets
     public int GridRows { get; set; } = 4;                      // rows in the target grid
     public int GridCols { get; set; } = 5;                      // columns in the target grid
-    public float GridTopMargin { get; set; } = 120f;            // px reserved at top for the HUD band (targets spawn below it)
+    // Spawn area: the center rectangle targets may occupy, inset from the screen edges
+    // (px). Keeps targets off the side posts/barrels and the bottom counter.
+    public float SpawnAreaLeft { get; set; } = 160f;            // px inset from the left edge
+    public float SpawnAreaTop { get; set; } = 120f;             // px inset from the top edge (HUD band)
+    public float SpawnAreaRight { get; set; } = 160f;           // px inset from the right edge
+    public float SpawnAreaBottom { get; set; } = 120f;          // px inset from the bottom edge (counter)
 
     // ---- Scoring --------------------------------------------------------------
     public int ScoreRegularSmall { get; set; } = 5;
