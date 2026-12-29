@@ -69,8 +69,8 @@ public class GameConfigComponent : EntityComponent
 
     // ---- Radiation ------------------------------------------------------------
     public float RadiationRegular { get; set; } = 1f;           // radiation from regular targets
-    public float RadiationRadioactive { get; set; } = 6f;       // radiation from radioactive targets (a kill is a real heat source)
-    public float RadiationDecayPerSecond { get; set; } = 3f;    // passive loss/sec — hot is a spike you must actively feed, not a plateau
+    public float RadiationRadioactive { get; set; } = 8f;       // radiation from radioactive targets (a kill is a real heat source)
+    public float RadiationDecayPerSecond { get; set; } = 1.2f;  // passive loss/sec — slow enough that a few radioactive kills actually build toward a mutation, but still decays if you stop feeding it
 
     // ---- Radioactive scoring / feel ------------------------------------------
     // Extra score multiplier applied to RADIOACTIVE targets only, scaled by current radiation fraction:

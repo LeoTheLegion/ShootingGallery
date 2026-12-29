@@ -4,7 +4,9 @@
 // backdrop (-3), below the radioactive halos (-1) and every target (0). That placement is the whole
 // point: because it sits behind the targets in normal scene order, the targets OCCLUDE it pixel-wise —
 // a post pass would render on top of everything and tint the targets too. The shader only needs screen-space UV to shape
-// the vignette; the white carrier texture bound to sampler0 is ignored. Output is a sickly radioactive
+// the vignette; the carrier texture bound to sampler0 is sampled only to keep the read live on ANGLE
+// and its pixels are otherwise ignored — the vignette is purely procedural, so it stays symmetric
+// and covers the full screen regardless of the carrier art. Output is a sickly radioactive
 // green whose alpha rises toward the edges, scaled by `Intensity` (0..1) which ScreenFxComponent drives
 // from the current radiation level via the overlay's ShaderComponent.
 float4x4 Projection;
@@ -53,12 +55,14 @@ float4 MainPS(VSOutput input) : COLOR
     // temporal term is needed here (keeps the pass cheap and free of banding artifacts).
     float alpha = saturate(edge * Intensity);
 
-    // Sample sampler0 (the white full-screen quad) so the read stays live on ANGLE. The quad is pure
-    // white, so multiplying by it is a visual no-op.
+    // Sample sampler0 so the read stays live on ANGLE, but do NOT multiply by its pixels: the
+    // carrier art (radiation_overlay.png) has an off-center black blob, so its rgb would leak
+    // that asymmetry into the vignette — wider green on the left, thinner on the right. The
+    // vignette is purely procedural from UV, so it stays symmetric and full-screen.
     float4 src = tex2D(VignetteTex, input.UV);
 
     // Sickly radioactive green (matches the game's accent hue).
-    float3 baseColor = float3(0.35, 1.0, 0.4) * src.rgb;
+    float3 baseColor = float3(0.35, 1.0, 0.4);
 
     // PREMULTIPLIED output: CE draws post passes with BlendState.AlphaBlend (One, InverseSourceAlpha),
     // which expects rgb already scaled by alpha. Emitting straight color+alpha instead makes SpriteBatch
