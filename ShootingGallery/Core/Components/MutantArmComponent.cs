@@ -28,9 +28,11 @@ namespace ShootingGallery.Core;
 /// </summary>
 public class MutantArmComponent : EntityComponent
 {
-    // Arm sprite descriptor + draw scale. The art is 512x512; ~0.55 keeps the arms from
-    // crowding the play area on a 1280x720 screen.
-    private const string ArmSpriteAsset = "Sprites/mutant_arm_sprite.xml";
+    // Arm sprite descriptors + draw scale. The art is 512x512; ~0.55 keeps the arms from
+    // crowding the play area on a 1280x720 screen. The base arm uses the mutant (green-veined)
+    // art; the extra mutation slots use the clean gunslinger arm.
+    private const string BaseArmSpriteAsset = "Sprites/mutant_arm_sprite.xml";
+    private const string ExtraArmSpriteAsset = "Sprites/mutant_arm_extra_sprite.xml";
     private const float ArmScale = 0.55f;
 
     // Drawn above targets (0) and the crosshair (10).
@@ -56,7 +58,8 @@ public class MutantArmComponent : EntityComponent
 
     private int _mutationLevel;
     private readonly List<(Entity Arm, ArmSlot Slot)> _arms = new();
-    private Sprite _armSprite;
+    private Sprite _baseArmSprite;
+    private Sprite _extraArmSprite;
 
     /// <summary>The current number of extra (mutated) arms (0-3).</summary>
     public int MutationLevel => _mutationLevel;
@@ -100,29 +103,32 @@ public class MutantArmComponent : EntityComponent
         if (es == null)
             return;
 
-        if (_armSprite == null)
-            _armSprite = AssetManager.LoadAsset<Sprite>(ArmSpriteAsset);
+        if (_baseArmSprite == null)
+            _baseArmSprite = AssetManager.LoadAsset<Sprite>(BaseArmSpriteAsset);
+        if (_extraArmSprite == null)
+            _extraArmSprite = AssetManager.LoadAsset<Sprite>(ExtraArmSpriteAsset);
 
         // Base arm: bottom-right corner, reaching up-left into the scene. Mirrored so the
-        // left-authored sprite points inward from the right side.
-        SpawnAnchoredArm(es, new ArmSlot(AnchorPreset.BottomRight, new Vector2(-60, 0), true));
+        // left-authored sprite points inward from the right side. The sprite origin is its
+        // vertical center, so the -140 Y offset lifts the hand (top of the sprite) on screen.
+        SpawnAnchoredArm(es, new ArmSlot(AnchorPreset.BottomRight, new Vector2(-60, -140), true), _baseArmSprite);
 
         // Mutated arms: one per unlocked slot, going around the perimeter.
         for (int i = 0; i < _mutationLevel && i < Slots.Length; i++)
-            SpawnAnchoredArm(es, Slots[i]);
+            SpawnAnchoredArm(es, Slots[i], _extraArmSprite);
     }
 
-    private void SpawnAnchoredArm(EntitySystem es, ArmSlot slot)
+    private void SpawnAnchoredArm(EntitySystem es, ArmSlot slot, Sprite armSprite)
     {
         var arm = es.CreateEntity<GameObjectEntity>();
 
-        arm.AddComponent(new SpriteComponent(_armSprite));
+        arm.AddComponent(new SpriteComponent(armSprite));
         if (slot.Mirror)
             arm.Scale = new Vector2(-ArmScale, ArmScale);
         else
             arm.Scale = new Vector2(ArmScale);
 
-        arm.RegisterForInstancedRendering(_armSprite);
+        arm.RegisterForInstancedRendering(armSprite);
         arm.SetZLayer(ArmZLayer);
 
         _arms.Add((arm, slot));
@@ -134,10 +140,15 @@ public class MutantArmComponent : EntityComponent
             arm.Destroy();
         _arms.Clear();
 
-        if (_armSprite != null)
+        if (_baseArmSprite != null)
         {
-            AssetManager.UnloadAsset<Sprite>(_armSprite.Name);
-            _armSprite = null;
+            AssetManager.UnloadAsset<Sprite>(_baseArmSprite.Name);
+            _baseArmSprite = null;
+        }
+        if (_extraArmSprite != null)
+        {
+            AssetManager.UnloadAsset<Sprite>(_extraArmSprite.Name);
+            _extraArmSprite = null;
         }
     }
 }
