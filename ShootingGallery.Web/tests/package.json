@@ -1,0 +1,14 @@
+{
+  "name": "shootinggallery-web-tests",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Playwright smoke harness for the WebGL build (see game.mjs).",
+  "scripts": {
+    "test:game": "node game.mjs",
+    "test:check": "node game.mjs --dry-run"
+  },
+  "dependencies": {
+    "playwright": "^1.55.0"
+  }
+}
