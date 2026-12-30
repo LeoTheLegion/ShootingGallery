@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One-shot bullseye-break animation (target_break_sprite.xml): plays once
+     from frame 0 to the shattered target, never loops. Consumed by the
+     AnimationComponent in Prefabs/target_break.xml. -->
+<AnimationSetData xmlns="https://schemas.coreessentials.monogame/2025/animation">
+  <Animation>
+    <Name>break</Name>
+    <Sprite>Sprites/target_break_sprite.xml</Sprite>
+    <Looping>false</Looping>
+    <Speed>1</Speed>
+  </Animation>
+</AnimationSetData>

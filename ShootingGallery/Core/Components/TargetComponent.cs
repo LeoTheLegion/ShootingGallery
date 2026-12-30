@@ -201,7 +201,7 @@ public class TargetComponent : EntityComponent
                                            _config.ScoreRegularMedium,
                                            _config.ScoreRegularSmall));
                 OnRadiationChange?.Invoke(this, new TargetRadiationEventArgs(_config.RadiationRegular));
-                SpawnEffect("HitEffect");
+                SpawnEffect("TargetBreak");
                 Destroy();
                 break;
 
@@ -210,7 +210,7 @@ public class TargetComponent : EntityComponent
                                            _config.ScoreRadioactiveMedium,
                                            _config.ScoreRadioactiveSmall));
                 OnRadiationChange?.Invoke(this, new TargetRadiationEventArgs(_config.RadiationRadioactive));
-                SpawnEffect("HitEffect");
+                SpawnEffect("TargetBreak");
                 Destroy();
                 break;
 

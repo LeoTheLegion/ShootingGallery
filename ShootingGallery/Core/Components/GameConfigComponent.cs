@@ -32,6 +32,12 @@ public class GameConfigComponent : EntityComponent
     public float TimeMultiplierMin { get; set; } = 1f;          // minimum score multiplier
     public float TimeMultiplierDecay { get; set; } = 0.3f;      // multiplier decay per second
 
+    // ---- Determinism (testing) ------------------------------------------------
+    // When >= 0, the director seeds GameRandom with this value at round start, so the
+    // initial grid layout (and every later spawn/type roll) reproduces exactly run
+    // to run. -1 (default) keeps production play unseeded.
+    public int RandomSeed { get; set; } = -1;
+
     // ---- Target spawning ------------------------------------------------------
     public float TargetSpawnDelay { get; set; } = 0.25f;        // base spawn delay (seconds)
     public float TargetSpawnRandomFactor { get; set; } = 0.2f;  // random factor for spawn timing

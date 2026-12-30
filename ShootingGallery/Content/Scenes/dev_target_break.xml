@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Dev-only scene: click anywhere to spawn the TargetBreak effect at the cursor.
+  Used to verify the bullseye-break animation in isolation, independent of the
+  game flow. Not referenced from Scenes/scenes.xml; GameBoot is temporarily
+  pointed at it for verification runs only.
+-->
+<Scene>
+  <GameSystems>
+    <System Type="EntitySystem">
+      <Prefabs>
+        <Prefab Name="TargetBreak" Asset="Prefabs/target_break.xml" />
+      </Prefabs>
+      <Entities>
+        <EntityDefinition Type="GameObjectEntity" Id="background">
+          <Position X="640" Y="360" />
+          <Components>
+            <!-- No CanvasComponent: a screen-space canvas is drawn in the GUI pass
+                 AFTER the world pass and would cover everything world-space. -->
+            <Component Type="SpriteComponent">
+              <Properties>
+                <Property Name="SpriteAsset" Value="Sprites/background_sprite.xml" />
+                <Property Name="Origin" Value="0.5,0.5" />
+              </Properties>
+            </Component>
+          </Components>
+        </EntityDefinition>
+
+        <EntityDefinition Type="GameObjectEntity" Id="hint">
+          <Position X="640" Y="660" />
+          <Components>
+            <Component Type="LabelComponent">
+              <Properties>
+                <Property Name="Text" Value="Click anywhere to spawn TargetBreak" />
+                <Property Name="TextColor" Value="255,255,255" />
+                <Property Name="HorizontalAlignment" Value="Center" />
+                <Property Name="VerticalAlignment" Value="Center" />
+              </Properties>
+            </Component>
+          </Components>
+        </EntityDefinition>
+
+        <EntityDefinition Type="GameObjectEntity" Id="devClicker">
+          <Position X="0" Y="0" />
+          <Components>
+            <Component Type="MouseClickComponent" />
+            <Component Type="TargetBreakDevComponent" />
+          </Components>
+        </EntityDefinition>
+      </Entities>
+    </System>
+  </GameSystems>
+</Scene>

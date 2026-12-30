@@ -14,6 +14,7 @@
         <!-- Score/radiation popups are instantiated at runtime by the director and targets. -->
         <Prefab Name="Popup" Asset="Prefabs/popup.xml" />
         <!-- Transient hit/detonation effects, spawned by TargetComponent on impact. -->
+        <Prefab Name="TargetBreak" Asset="Prefabs/target_break.xml" />
         <Prefab Name="HitEffect" Asset="Prefabs/hit_effect.xml" />
         <Prefab Name="BombEffect" Asset="Prefabs/bomb_effect.xml" />
         <Prefab Name="MuzzleFlash" Asset="Prefabs/muzzle_flash.xml" />
@@ -279,6 +280,9 @@
     <Components>
       <Component Type="GameConfigComponent">
         <Properties>
+          <!-- Determinism (testing): -1 = unseeded production play; >= 0 makes the
+               grid/spawn rolls reproducible. Set a value only for harness runs. -->
+          <Property Name="RandomSeed" Value="-1" />
           <!-- Game timing -->
           <Property Name="RoundTime" Value="60.0" />
           <Property Name="TimeMultiplierStart" Value="10.0" />

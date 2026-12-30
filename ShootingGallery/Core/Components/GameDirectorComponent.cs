@@ -186,6 +186,11 @@ public class GameDirectorComponent : EntityComponent
         if (_config == null || !_config.PropertiesApplied)
             return;
 
+        // Seed before the first spawn rolls so a configured RandomSeed reproduces
+        // the whole grid (type + cell per target); -1 stays unseeded.
+        if (_config.RandomSeed >= 0)
+            GameRandom.Seed(_config.RandomSeed);
+
         // Allocate the grid and seed round state from the config values.
         _occupiedCells = new bool[_config.GridRows, _config.GridCols];
         _timer = _config.RoundTime;

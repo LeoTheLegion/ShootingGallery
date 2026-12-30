@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 3x3 spritesheet packed from "Animated Bullseye Target Breaking Apart.gif"
+     by tools/pack_target_break_gif.py (9 frames of 512x341, rows in frame order,
+     near-white background keyed to transparent). -->
+<SpriteSheetData xmlns="https://schemas.coreessentials.monogame/2025/spritesheet">
+  <SourceType>texture2d</SourceType>
+  <Source>Sprites/target_break_sheet</Source>
+  <Grid>
+    <Rows>3</Rows>
+    <Columns>3</Columns>
+  </Grid>
+  <Origin>
+    <X>256</X>
+    <Y>170</Y>
+  </Origin>
+</SpriteSheetData>

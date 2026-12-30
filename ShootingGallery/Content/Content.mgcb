@@ -194,6 +194,16 @@
 /processorParam:TextureFormat=Color
 /build:Sprites/background.png
 
+#begin Sprites/target_break_sheet.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/processorParam:GenerateMipmaps=False
+/processorParam:PremultiplyAlpha=True
+/processorParam:ResizeToPowerOfTwo=False
+/processorParam:MakeSquare=False
+/processorParam:TextureFormat=Color
+/build:Sprites/target_break_sheet.png
+
 #begin Sprites/ui_panel.png
 /importer:TextureImporter
 /processor:TextureProcessor
@@ -278,6 +288,12 @@
 #begin Sprites/ui_button_sprite.xml
 /copy:Sprites/ui_button_sprite.xml
 
+#begin Sprites/target_break_sheet.xml
+/copy:Sprites/target_break_sheet.xml
+
+#begin Sprites/target_break_sprite.xml
+/copy:Sprites/target_break_sprite.xml
+
 #begin Effects/RadiationVignette.fx
 /importer:EffectImporter
 /processor:EffectProcessor
@@ -310,6 +326,9 @@
 #begin Scenes/game_scene.xml
 /copy:Scenes/game_scene.xml
 
+#begin Scenes/dev_target_break.xml
+/copy:Scenes/dev_target_break.xml
+
 #begin Scenes/game_over.xml
 /copy:Scenes/game_over.xml
 
@@ -327,6 +346,9 @@
 
 #begin Prefabs/hit_effect.xml
 /copy:Prefabs/hit_effect.xml
+
+#begin Prefabs/target_break.xml
+/copy:Prefabs/target_break.xml
 
 #begin Prefabs/bomb_effect.xml
 /copy:Prefabs/bomb_effect.xml
@@ -366,3 +388,6 @@
 
 #begin Animations/arm_recoil_right.xml
 /copy:Animations/arm_recoil_right.xml
+
+#begin Animations/target_break_animation.xml
+/copy:Animations/target_break_animation.xml
