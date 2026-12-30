@@ -65,21 +65,23 @@
     </Components>
   </EntityDefinition>
 
-  <!-- HUD panel framing the left cluster (score / multiplier / arms), top-left. -->
+  <!-- HUD panel framing the left cluster (score / multiplier / arms), top-left.
+       9-slice (32/16 borders) keeps the parchment corners at natural size while the
+       center stretches to the panel's explicit 280x110 size. -->
   <EntityDefinition Type="GameObjectEntity" Id="leftPanel">
-    <Position X="135" Y="54" />
+    <Position X="0" Y="0" />
     <Components>
-      <Component Type="SpriteComponent">
+      <Component Type="PanelComponent">
         <Properties>
-          <Property Name="SpriteAsset" Value="Sprites/ui_panel_sprite.xml" />
-          <Property Name="Origin" Value="0.5,0.5" />
-        </Properties>
-      </Component>
-      <Component Type="UiPlateComponent">
-        <Properties>
+          <Property Name="Width" Value="280" />
+          <Property Name="Height" Value="110" />
+          <Property Name="BackgroundAsset" Value="Sprites/ui_panel_sprite.xml" />
           <!-- Dark cool-slate tint: the light Kenney panel is too bright for colored HUD text. -->
-          <Property Name="Tint" Value="44,52,66" />
-          <Property Name="Scale" Value="1.4" />
+          <Property Name="BackgroundColor" Value="44,52,66" />
+          <Property Name="BorderLeft" Value="32" />
+          <Property Name="BorderRight" Value="32" />
+          <Property Name="BorderTop" Value="16" />
+          <Property Name="BorderBottom" Value="16" />
         </Properties>
       </Component>
     </Components>
@@ -87,19 +89,19 @@
 
   <!-- HUD panel framing the right cluster (time / radiation), top-right. -->
   <EntityDefinition Type="GameObjectEntity" Id="rightPanel">
-    <Position X="1140" Y="54" />
+    <Position X="1000" Y="0" />
     <Components>
-      <Component Type="SpriteComponent">
+      <Component Type="PanelComponent">
         <Properties>
-          <Property Name="SpriteAsset" Value="Sprites/ui_panel_sprite.xml" />
-          <Property Name="Origin" Value="0.5,0.5" />
-        </Properties>
-      </Component>
-      <Component Type="UiPlateComponent">
-        <Properties>
+          <Property Name="Width" Value="280" />
+          <Property Name="Height" Value="110" />
+          <Property Name="BackgroundAsset" Value="Sprites/ui_panel_sprite.xml" />
           <!-- Dark cool-slate tint: the light Kenney panel is too bright for colored HUD text. -->
-          <Property Name="Tint" Value="44,52,66" />
-          <Property Name="Scale" Value="1.4" />
+          <Property Name="BackgroundColor" Value="44,52,66" />
+          <Property Name="BorderLeft" Value="32" />
+          <Property Name="BorderRight" Value="32" />
+          <Property Name="BorderTop" Value="16" />
+          <Property Name="BorderBottom" Value="16" />
         </Properties>
       </Component>
     </Components>

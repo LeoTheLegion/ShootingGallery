@@ -24,23 +24,24 @@
   </EntityDefinition>
 
   <!-- Dark back-plate behind the GAME OVER / cause / score / mutation cluster: the bright desert
-       backdrop made the colored labels hard to read. Top-level UiPlateComponent entity, same proven
+       backdrop made the colored labels hard to read. Top-level PanelComponent entity, same proven
        pattern as leftPanel/rightPanel in game_scene.xml: the plate renders in the world z-layer pass
-       below the GUI text overlay. The 192x64 panel sprite at scale 4.6 spans 883x294, centered on
-       (640, 240) — covers y 92.8..387.2 (labels at 95..355); buttons at 460/550 stay outside. -->
+       below the GUI text overlay. 9-slice (32/16 borders) keeps the parchment corners at natural
+       size while the center stretches to the panel's explicit 760x340 size — covers labels at
+       95..355; buttons at 460/550 stay outside. -->
   <EntityDefinition Type="GameObjectEntity" Id="summaryPanel">
-    <Position X="640" Y="240" />
+    <Position X="260" Y="70" />
     <Components>
-      <Component Type="SpriteComponent">
+      <Component Type="PanelComponent">
         <Properties>
-          <Property Name="SpriteAsset" Value="Sprites/ui_panel_sprite.xml" />
-          <Property Name="Origin" Value="0.5,0.5" />
-        </Properties>
-      </Component>
-      <Component Type="UiPlateComponent">
-        <Properties>
-          <Property Name="Tint" Value="44,52,66" />
-          <Property Name="Scale" Value="4.6" />
+          <Property Name="Width" Value="760" />
+          <Property Name="Height" Value="340" />
+          <Property Name="BackgroundAsset" Value="Sprites/ui_panel_sprite.xml" />
+          <Property Name="BackgroundColor" Value="44,52,66" />
+          <Property Name="BorderLeft" Value="32" />
+          <Property Name="BorderRight" Value="32" />
+          <Property Name="BorderTop" Value="16" />
+          <Property Name="BorderBottom" Value="16" />
         </Properties>
       </Component>
     </Components>
