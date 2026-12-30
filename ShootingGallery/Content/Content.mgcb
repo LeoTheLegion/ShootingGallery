@@ -318,3 +318,9 @@
 
 #begin Prefabs/bomb_effect.xml
 /copy:Prefabs/bomb_effect.xml
+
+#begin Animations/hit_ring.xml
+/copy:Animations/hit_ring.xml
+
+#begin Animations/bomb_fireball.xml
+/copy:Animations/bomb_fireball.xml
