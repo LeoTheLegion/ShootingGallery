@@ -18,13 +18,17 @@ namespace ShootingGallery.Core;
 /// Slot layout (going around the screen perimeter):
 ///   level 0 (start):  base arm, bottom-center, gun tip just below the game area
 ///                     (the cowboy's own arm)
-///   level 1:          + left edge, reaching right
+///   level 1:          + bottom edge, rising up beside the base hand (rotated -90 deg)
 ///   level 2:          + right edge, reaching left (mirrored)
-///   level 3:          + bottom-left corner, reaching up-right
+///   level 3:          + bottom-left corner, reaching right
 ///
 /// The extra mutation arms are authored reaching in from the LEFT edge with their origin
 /// at the left edge, vertically centered; right-side slots mirror them with a negative
-/// X scale. The base arm is a centered first-person gun view (Sprites/
+/// X scale, and the bottom slot rotates them -90 deg so the arm rises from the bottom
+/// edge. The art has a hard cut at the sleeve (~38px in from the sprite's left edge at
+/// this scale), so every slot offsets its anchor past the screen edge in the direction
+/// the cut faces — the seam stays off-screen and the arm reads as growing out of the
+/// screen. The base arm is a centered first-person gun view (Sprites/
 /// mutant_arm_extra_sprite.xml) whose origin is the left edge, vertically centered, so
 /// its X offset shifts it to screen center and its Y offset drops the gun tip just
 /// below the game area while the sleeve stays cut off at the screen bottom.
@@ -50,15 +54,22 @@ public class MutantArmComponent : EntityComponent
     // Maximum number of EXTRA (mutated) arms; the base arm is always present.
     private const int MaxMutationLevel = 3;
 
-    /// <summary>One screen-edge slot: anchor preset, pixel offset, and whether to mirror.</summary>
-    private readonly record struct ArmSlot(AnchorPreset Preset, Vector2 Offset, bool Mirror);
+    /// <summary>One screen-edge slot: anchor preset, pixel offset, mirror flag, and rotation.</summary>
+    private readonly record struct ArmSlot(AnchorPreset Preset, Vector2 Offset, bool Mirror, float Rotation);
 
     // Order matters: slot i appears when mutation level reaches i+1.
     private static readonly ArmSlot[] Slots =
     {
-        new ArmSlot(AnchorPreset.MiddleLeft,  new Vector2(-50, -60), false), // level 1: left edge, cut edge pushed off-screen
-        new ArmSlot(AnchorPreset.MiddleRight, new Vector2(-60, -60), true), // level 2: right edge, shoulder pulled 60px left
-        new ArmSlot(AnchorPreset.BottomLeft,  new Vector2(60, 0),  false), // level 3: bottom-left
+        // Level 1: bottom edge, rising up beside the base hand. Rotated -90 deg so the
+        // left-authored arm points up; the +50 Y offset pushes the cut sleeve past the
+        // screen bottom (the cut faces down after rotation).
+        new ArmSlot(AnchorPreset.BottomCenter, new Vector2(-260, 50), false, -MathHelper.PiOver2),
+        // Level 2: right edge, reaching left (mirrored). The -60 X offset pulls the
+        // shoulder left and pushes the mirrored cut edge past the right screen edge.
+        new ArmSlot(AnchorPreset.MiddleRight, new Vector2(-60, -60), true, 0f),
+        // Level 3: bottom-left corner, reaching right. The -50 X offset pushes the cut
+        // edge past the left screen edge.
+        new ArmSlot(AnchorPreset.BottomLeft, new Vector2(-50, 0), false, 0f),
     };
 
     private int _mutationLevel;
@@ -124,7 +135,7 @@ public class MutantArmComponent : EntityComponent
         // center at scale 0.55) and the -20 Y offset puts the gun tip (top of the
         // sprite, ~135px above the origin at this scale) at y ~565, just below the
         // spawn area's bottom edge (550), with the sleeve cut off at the screen bottom.
-        SpawnAnchoredArm(es, new ArmSlot(AnchorPreset.BottomCenter, new Vector2(-141, -20), false), _baseArmSprite);
+        SpawnAnchoredArm(es, new ArmSlot(AnchorPreset.BottomCenter, new Vector2(-141, -20), false, 0f), _baseArmSprite);
 
         // Mutated arms: one per unlocked slot, going around the perimeter.
         for (int i = 0; i < _mutationLevel && i < Slots.Length; i++)
@@ -140,6 +151,7 @@ public class MutantArmComponent : EntityComponent
             arm.Scale = new Vector2(-ArmScale, ArmScale);
         else
             arm.Scale = new Vector2(ArmScale);
+        arm.Rotation = slot.Rotation;
 
         arm.RegisterForInstancedRendering(armSprite);
         arm.SetZLayer(ArmZLayer);
