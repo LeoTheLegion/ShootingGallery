@@ -279,9 +279,10 @@ public class MutantArmComponent : EntityComponent
         // restore full alpha; it hides itself again when the clip completes.
         foreach (var child in arm.Children)
         {
-            if (child.GetComponent<TransformAnimationComponent>()?.Clip != null)
+            var animator = child.GetComponent<AnimatorComponent>();
+            if (animator != null && animator.HasState("Pop"))
             {
-                child.GetComponent<TransformAnimationComponent>().Play();
+                animator.Play("Pop");
                 var sprite = child.GetComponent<SpriteComponent>();
                 if (sprite != null)
                     sprite.Color = Color.White;
@@ -332,6 +333,7 @@ public class MutantArmComponent : EntityComponent
 
         // Instantiate at 0,0, then parent and set the local tip offset: the world's
         // Position getter derives from the parent, so the flash rides the arm.
+        // OnAttach loads the prefab's controller (PlayOnAttach=false parks it).
         var flash = es.Instantiate("MuzzleFlash", Vector2.Zero);
         arm.AddChild(flash);
         flash.LocalPosition = TipOffset(_arms.Count, slot);
@@ -341,18 +343,17 @@ public class MutantArmComponent : EntityComponent
         if (sprite != null)
             flash.RegisterForInstancedRendering(sprite.Sprite ?? _muzzleFlashSprite);
 
-        var animation = flash.GetComponent<TransformAnimationComponent>();
-        if (animation != null)
+        var animator = flash.GetComponent<AnimatorComponent>();
+        if (animator != null)
         {
-            // SetSpeed is not needed; the prefab already declares the clip's duration.
-            animation.SetLooping(false);
-            // The clip auto-plays on attach; park it invisible until the first shot.
-            animation.Stop();
+            // Park it invisible until the first shot. PlayOnAttach=false in the
+            // prefab means OnAttach does not start playback.
+            animator.Stop();
             if (sprite != null)
                 sprite.Color = Color.Transparent;
-            animation.ClipCompleted += (_, _) =>
+            animator.ClipCompleted += (_, _) =>
             {
-                animation.Stop();
+                animator.Stop();
                 if (sprite != null)
                     sprite.Color = Color.Transparent;
             };

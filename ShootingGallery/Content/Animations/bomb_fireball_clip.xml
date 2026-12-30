@@ -1,0 +1,33 @@
+<!-- Bomb fireball: scale 1.5 -> 4.0 over 0.8s. AnimationClipData
+     driven by AnimatorComponent on the BombEffect prefab;
+     EffectComponent handles the alpha fade + lifetime. -->
+<AnimationClipData xmlns="https://schemas.coreessentials.monogame/2025/animationclip">
+  <Name>bomb_fireball</Name>
+  <FrameRate>30</FrameRate>
+  <Length>0.8</Length>
+  <WrapMode>Once</WrapMode>
+  <Track>
+    <Path></Path>
+    <Property>localScale.x</Property>
+    <Key>
+      <Time>0</Time>
+      <Value>1.5</Value>
+    </Key>
+    <Key>
+      <Time>0.8</Time>
+      <Value>4.0</Value>
+    </Key>
+  </Track>
+  <Track>
+    <Path></Path>
+    <Property>localScale.y</Property>
+    <Key>
+      <Time>0</Time>
+      <Value>1.5</Value>
+    </Key>
+    <Key>
+      <Time>0.8</Time>
+      <Value>4.0</Value>
+    </Key>
+  </Track>
+</AnimationClipData>

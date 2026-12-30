@@ -1,6 +1,7 @@
 <!-- Hit-effect template: a plain GameObjectEntity + Sprite/Effect components. Spawned at a
-     target's position on any hit; TransformAnimationComponent grows the ring (Animations/hit_ring.xml)
-     while EffectComponent fades it out, then self-destructs. -->
+     target's position on any hit; AnimatorComponent grows the ring
+     (Animations/hit_ring_controller.xml / AnimationClipData) while EffectComponent fades
+     it out, then self-destructs. -->
 <Prefab Type="GameObjectEntity" Rotation="0" Sort="20" Active="true">
     <Tags>
         <Tag Name="Effect" />
@@ -12,9 +13,9 @@
                 <Property Name="Origin" Value="0.5,0.5" />
             </Properties>
         </Component>
-        <Component Type="TransformAnimationComponent">
+        <Component Type="AnimatorComponent">
             <Properties>
-                <Property Name="ClipAsset" Value="Animations/hit_ring.xml" />
+                <Property Name="ControllerAsset" Value="Animations/hit_ring_controller.xml" />
             </Properties>
         </Component>
         <Component Type="EffectComponent">

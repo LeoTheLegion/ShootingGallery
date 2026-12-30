@@ -1,4 +1,5 @@
-<!-- Muzzle-flash template: Sprite + TransformAnimationComponent (Animations/muzzle_flash.xml).
+<!-- Muzzle-flash template: Sprite + AnimatorComponent
+     (Animations/muzzle_flash_controller.xml / AnimationClipData).
      Parented to a gun arm by MutantArmComponent (one persistent child per arm) so it
      follows the arm's recoil; MutantArmComponent plays the clip on every shot and
      hides it again on ClipCompleted. No EffectComponent: this is a persistent child,
@@ -15,9 +16,10 @@
                 <Property Name="Origin" Value="0.5,0.5" />
             </Properties>
         </Component>
-        <Component Type="TransformAnimationComponent">
+        <Component Type="AnimatorComponent">
             <Properties>
-                <Property Name="ClipAsset" Value="Animations/muzzle_flash.xml" />
+                <Property Name="ControllerAsset" Value="Animations/muzzle_flash_controller.xml" />
+                <Property Name="PlayOnAttach" Value="false" />
             </Properties>
         </Component>
     </Components>

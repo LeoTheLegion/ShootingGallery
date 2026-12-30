@@ -1,6 +1,7 @@
 <!-- Bomb-detonation template: plain GameObjectEntity + Sprite/Effect components. Spawned at the bomb's
-     position when it is hit; TransformAnimationComponent drives the big fireball scale-up
-     (Animations/bomb_fireball.xml) while EffectComponent fades it, then destroys. -->
+     position when it is hit; AnimatorComponent drives the big fireball scale-up
+     (Animations/bomb_fireball_controller.xml / AnimationClipData) while EffectComponent
+     fades it, then destroys. -->
 <Prefab Type="GameObjectEntity" Rotation="0" Sort="21" Active="true">
     <Tags>
         <Tag Name="Effect" />
@@ -12,9 +13,9 @@
                 <Property Name="Origin" Value="0.5,0.5" />
             </Properties>
         </Component>
-        <Component Type="TransformAnimationComponent">
+        <Component Type="AnimatorComponent">
             <Properties>
-                <Property Name="ClipAsset" Value="Animations/bomb_fireball.xml" />
+                <Property Name="ControllerAsset" Value="Animations/bomb_fireball_controller.xml" />
             </Properties>
         </Component>
         <Component Type="EffectComponent">

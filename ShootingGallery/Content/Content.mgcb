@@ -337,14 +337,23 @@
 #begin Sprites/muzzle_flash_sprite.xml
 /copy:Sprites/muzzle_flash_sprite.xml
 
-#begin Animations/hit_ring.xml
-/copy:Animations/hit_ring.xml
+#begin Animations/hit_ring_clip.xml
+/copy:Animations/hit_ring_clip.xml
 
-#begin Animations/bomb_fireball.xml
-/copy:Animations/bomb_fireball.xml
+#begin Animations/hit_ring_controller.xml
+/copy:Animations/hit_ring_controller.xml
 
-#begin Animations/muzzle_flash.xml
-/copy:Animations/muzzle_flash.xml
+#begin Animations/bomb_fireball_clip.xml
+/copy:Animations/bomb_fireball_clip.xml
+
+#begin Animations/bomb_fireball_controller.xml
+/copy:Animations/bomb_fireball_controller.xml
+
+#begin Animations/muzzle_flash_clip.xml
+/copy:Animations/muzzle_flash_clip.xml
+
+#begin Animations/muzzle_flash_controller.xml
+/copy:Animations/muzzle_flash_controller.xml
 
 #begin Animations/arm_recoil_base.xml
 /copy:Animations/arm_recoil_base.xml

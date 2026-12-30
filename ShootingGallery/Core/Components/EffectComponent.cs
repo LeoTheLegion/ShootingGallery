@@ -8,9 +8,9 @@ namespace ShootingGallery.Core
     /// <summary>
     /// A short-lived world-space visual effect (hit flash, bomb detonation). The entity is a plain
     /// GameObjectEntity declared in an effect template (Content/Prefabs/*_effect.xml) carrying a
-    /// SpriteComponent and a TransformAnimationComponent; this component fades the alpha to zero
+    /// SpriteComponent and an AnimatorComponent; this component fades the alpha to zero
     /// over Duration, then the entity destroys itself. Scale (and any other transform motion) is
-    /// driven by the prefab's TransformClipData asset, not by this component.
+    /// driven by the prefab's AnimatorController / AnimationClipData assets, not by this component.
     ///
     /// Spawn sites instantiate the prefab and poke Tint/Duration before the first Update (the
     /// deferred setup in EnsureInitialized always sees them), exactly like the popup pattern.

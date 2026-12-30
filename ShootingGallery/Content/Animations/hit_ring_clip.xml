@@ -1,0 +1,33 @@
+<!-- Hit-ring burst: scale 1.0 -> 3.5 over 0.6s. AnimationClipData
+     driven by AnimatorComponent on the HitEffect prefab;
+     EffectComponent handles the alpha fade + lifetime. -->
+<AnimationClipData xmlns="https://schemas.coreessentials.monogame/2025/animationclip">
+  <Name>hit_ring</Name>
+  <FrameRate>30</FrameRate>
+  <Length>0.6</Length>
+  <WrapMode>Once</WrapMode>
+  <Track>
+    <Path></Path>
+    <Property>localScale.x</Property>
+    <Key>
+      <Time>0</Time>
+      <Value>1.0</Value>
+    </Key>
+    <Key>
+      <Time>0.6</Time>
+      <Value>3.5</Value>
+    </Key>
+  </Track>
+  <Track>
+    <Path></Path>
+    <Property>localScale.y</Property>
+    <Key>
+      <Time>0</Time>
+      <Value>1.0</Value>
+    </Key>
+    <Key>
+      <Time>0.6</Time>
+      <Value>3.5</Value>
+    </Key>
+  </Track>
+</AnimationClipData>
