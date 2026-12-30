@@ -56,7 +56,7 @@ public class MutantArmComponent : EntityComponent
     // Order matters: slot i appears when mutation level reaches i+1.
     private static readonly ArmSlot[] Slots =
     {
-        new ArmSlot(AnchorPreset.MiddleLeft,  new Vector2(0, -60), false), // level 1: left edge
+        new ArmSlot(AnchorPreset.MiddleLeft,  new Vector2(-50, -60), false), // level 1: left edge, cut edge pushed off-screen
         new ArmSlot(AnchorPreset.MiddleRight, new Vector2(-60, -60), true), // level 2: right edge, shoulder pulled 60px left
         new ArmSlot(AnchorPreset.BottomLeft,  new Vector2(60, 0),  false), // level 3: bottom-left
     };
