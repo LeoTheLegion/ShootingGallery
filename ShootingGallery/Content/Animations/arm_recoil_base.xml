@@ -1,0 +1,19 @@
+<!-- Base-arm recoil: a muzzle kick up ~18px, then a settle back to rest over 0.25s.
+     POSITION keyframes only: this clip is played on the arm entity returned by
+     SpawnAnchoredArm, so the values are absolute positions (anchor preset + offset
+     + kick). The component rewrites the clip with the arm's current anchor position
+     on every shot, so the kick always starts from wherever the anchor put the arm. -->
+<TransformClipData xmlns="https://schemas.coreessentials.monogame/2025/transformclip">
+  <Keyframe>
+    <Time>0</Time>
+    <Position><X>499</X><Y>680</Y></Position>
+  </Keyframe>
+  <Keyframe>
+    <Time>0.05</Time>
+    <Position><X>499</X><Y>662</Y></Position>
+  </Keyframe>
+  <Keyframe>
+    <Time>0.25</Time>
+    <Position><X>499</X><Y>680</Y></Position>
+  </Keyframe>
+</TransformClipData>

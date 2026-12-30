@@ -16,6 +16,7 @@
         <!-- Transient hit/detonation effects, spawned by TargetComponent on impact. -->
         <Prefab Name="HitEffect" Asset="Prefabs/hit_effect.xml" />
         <Prefab Name="BombEffect" Asset="Prefabs/bomb_effect.xml" />
+        <Prefab Name="MuzzleFlash" Asset="Prefabs/muzzle_flash.xml" />
       </Prefabs>
       <Entities>
   <!-- Full-screen backdrop: plain SpriteComponent. Each back-layer gets its OWN integer ZLayer so

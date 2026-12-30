@@ -8,8 +8,9 @@
 //   $env:MONOGAME_PATH = "C:\repo\MonoGame"; ./scripts/serve-web.ps1
 //
 // What it does: loads the page, screenshots the start menu, clicks
-// START MUTATION, screenshots gameplay, shoots the target under the
-// crosshair, and captures the hit-ring effect mid-burst.
+//   START MUTATION, screenshots gameplay, shoots into empty sky to capture
+//   the recoil + muzzle flash mid-burst, then shoots the target under the
+//   crosshair and captures the hit-ring effect mid-burst.
 //
 // Verified facts (12/30/2026):
 // - Headless Chromium works for the WebGL2 build; `page.mouse` clicks
@@ -89,16 +90,34 @@ try {
   await page.waitForTimeout(2500);
   await shot(page, '02-gameplay.png');
 
-  const shotAt = toCss(CROSSHAIR_SHOT.x, CROSSHAIR_SHOT.y);
   const cdp = await page.context().newCDPSession(page);
   await page.bringToFront();
+
+  // Muzzle flash + recoil check: shoot into empty sky (no target/bomb, so no
+  // fireball covers the gun), capture ~60 ms after press while the flash is
+  // still near full opacity and the arm is mid-kick.
+  const flashAt = toCss(640, 100);
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: flashAt.x, y: flashAt.y });
+  await page.waitForTimeout(150);
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: flashAt.x, y: flashAt.y, button: 'left', clickCount: 1 });
+  // Burst captures: the headless render may lag the press, so sample a few
+  // frames after it to catch the flash + kick at whatever delay it lands.
+  for (let i = 0; i < 6; i++) {
+    await page.waitForTimeout(50);
+    await shot(page, `03-flash-${i}.png`);
+  }
+  await page.waitForTimeout(150);
+  await shot(page, '04-flash-late.png');
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: flashAt.x, y: flashAt.y, button: 'left', clickCount: 1 });
+
+  const shotAt = toCss(CROSSHAIR_SHOT.x, CROSSHAIR_SHOT.y);
   await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: shotAt.x, y: shotAt.y });
   await page.waitForTimeout(150);
   await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: shotAt.x, y: shotAt.y, button: 'left', clickCount: 1 });
   await page.waitForTimeout(100);
-  await shot(page, '03-hit-mid.png');
+  await shot(page, '05-hit-mid.png');
   await page.waitForTimeout(200);
-  await shot(page, '04-hit-late.png');
+  await shot(page, '06-hit-late.png');
   await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: shotAt.x, y: shotAt.y, button: 'left', clickCount: 1 });
 
   const bad = consoleLog.filter((l) => l.includes('PAGEERROR') || l.includes('Could not load') || l.includes('does not match'));

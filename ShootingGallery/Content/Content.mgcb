@@ -146,6 +146,18 @@
 /processorParam:TextureFormat=Color
 /build:Sprites/radiation_overlay.png
 
+#begin Sprites/muzzle_flash.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/processorParam:ColorKeyColor=255,0,255,255
+/processorParam:ColorKeyEnabled=False
+/processorParam:GenerateMipmaps=False
+/processorParam:PremultiplyAlpha=True
+/processorParam:ResizeToPowerOfTwo=False
+/processorParam:MakeSquare=False
+/processorParam:TextureFormat=Color
+/build:Sprites/muzzle_flash.png
+
 #begin Sprites/hit_ring.png
 /importer:TextureImporter
 /processor:TextureProcessor
@@ -319,8 +331,29 @@
 #begin Prefabs/bomb_effect.xml
 /copy:Prefabs/bomb_effect.xml
 
+#begin Prefabs/muzzle_flash.xml
+/copy:Prefabs/muzzle_flash.xml
+
+#begin Sprites/muzzle_flash_sprite.xml
+/copy:Sprites/muzzle_flash_sprite.xml
+
 #begin Animations/hit_ring.xml
 /copy:Animations/hit_ring.xml
 
 #begin Animations/bomb_fireball.xml
 /copy:Animations/bomb_fireball.xml
+
+#begin Animations/muzzle_flash.xml
+/copy:Animations/muzzle_flash.xml
+
+#begin Animations/arm_recoil_base.xml
+/copy:Animations/arm_recoil_base.xml
+
+#begin Animations/arm_recoil_bottom_left.xml
+/copy:Animations/arm_recoil_bottom_left.xml
+
+#begin Animations/arm_recoil_side.xml
+/copy:Animations/arm_recoil_side.xml
+
+#begin Animations/arm_recoil_right.xml
+/copy:Animations/arm_recoil_right.xml
