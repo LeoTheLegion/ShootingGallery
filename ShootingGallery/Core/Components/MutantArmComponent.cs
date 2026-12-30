@@ -208,7 +208,26 @@ public class MutantArmComponent : EntityComponent
     // (~282px) with the barrel tip centered horizontally on the base arm and at the
     // hand end on the side arms; tips live above the hand, about 135px (base) / 120px
     // (side arms) above the origin. Right-edge arms are mirrored, so their tip offset
-    // flips in X. The base arm's gun tip is centred at rest X + 141.
+    // flips in X. The base arm's gun tip is centred at rest X + 113.
+    //
+    // The flash is drawn BEHIND the gun (below the arm's ZLayer, set in
+    // SpawnMuzzleFlash), so the tip itself still covers the sprite's center —
+    // the flash is therefore pulled back along the aim axis by
+    // FlashSetbackPx from the tip so its bright core sits just behind the
+    // barrel mouth instead of in front of the gun.
+    private const float FlashSetbackPx = 40f;
+
+    // Tip -> hand direction (art-space, unmirrored) per arm index: where "behind
+    // the gun" lies. The base arm's hand is below the tip; the side arms reach
+    // right, so their hand is left of the tip; the bottom-left arm reaches
+    // up-right, so its hand is down-left of the tip.
+    private static Vector2 FlashSetbackDirection(int armIndex) => armIndex switch
+    {
+        0 => new Vector2(0, 1),
+        1 => new Vector2(-0.5f, 1),
+        _ => new Vector2(-1, 0),
+    };
+
     private static Vector2 TipOffset(int armIndex, ArmSlot slot)
     {
         Vector2 offset = armIndex switch
@@ -225,6 +244,11 @@ public class MutantArmComponent : EntityComponent
             // Left edge: hand end, reaching right.
             _ => new Vector2(210f, -120f),
         };
+
+        // Pull the flash back toward the hand so it sits behind the barrel;
+        // mirrored arms flip both the tip offset and the setback in X.
+        var hand = Vector2.Normalize(FlashSetbackDirection(armIndex));
+        offset += hand * FlashSetbackPx;
         return slot.Mirror ? new Vector2(-offset.X, offset.Y) : offset;
     }
 
@@ -250,26 +274,25 @@ public class MutantArmComponent : EntityComponent
             direction = new Vector2(-direction.X, direction.Y);
         _arms[armIndex] = (arm, slot, rest + direction * RecoilDistance, KickDecaySeconds);
 
-        // Muzzle flash at the barrel tip, positioned relative to the rest (pre-kick)
-        // position so it stays glued to the tip while the arm kicks. The prefab's
-        // SpriteComponent already resolved the same asset in OnAttach; re-assigning the
-        // cached instance is harmless and guarantees rendering above the arms.
-        if (_muzzleFlashSprite == null)
-            _muzzleFlashSprite = AssetManager.LoadAsset<Sprite>("Sprites/muzzle_flash_sprite.xml");
-        SpawnMuzzleFlash(rest + TipOffset(armIndex, slot));
-    }
-
-    private void SpawnMuzzleFlash(Vector2 position)
-    {
-        var flash = EntitySystem!.Instantiate("MuzzleFlash", position);
-        var sprite = flash.GetComponent<SpriteComponent>();
-        if (sprite != null)
+        // Muzzle flash behind the barrel: the flash is a child of the arm at the
+        // tip offset, so it follows the kick automatically. Restart its clip and
+        // restore full alpha; it hides itself again when the clip completes.
+        foreach (var child in arm.Children)
         {
-            sprite.Sprite = _muzzleFlashSprite;
-            flash.RegisterForInstancedRendering(_muzzleFlashSprite);
-            flash.SetZLayer(ArmZLayer + 1);
+            if (child.GetComponent<TransformAnimationComponent>()?.Clip != null)
+            {
+                child.GetComponent<TransformAnimationComponent>().Play();
+                var sprite = child.GetComponent<SpriteComponent>();
+                if (sprite != null)
+                    sprite.Color = Color.White;
+                break;
+            }
         }
     }
+
+    // Drawn UNDER the arms so the flash peeks out behind the barrel.
+    private const int FlashZLayer = ArmZLayer - 1;
+
 
     // Ease-out-back with overshoot, in progress terms (0 = just fired, 1 = settled).
     // Returns 0 at fire time, overshoots past 1 mid-decay (the arm dips slightly past
@@ -295,7 +318,45 @@ public class MutantArmComponent : EntityComponent
         arm.RegisterForInstancedRendering(armSprite);
         arm.SetZLayer(ArmZLayer);
 
+        AttachMuzzleFlash(es, arm, slot);
+
         _arms.Add((arm, slot, Vector2.Zero, 0f));
+    }
+
+    // Persistent muzzle flash, parented to the arm so it inherits the recoil.
+    // Hidden until the first shot; HandleShot restarts its clip.
+    private void AttachMuzzleFlash(EntitySystem es, Entity arm, ArmSlot slot)
+    {
+        if (_muzzleFlashSprite == null)
+            _muzzleFlashSprite = AssetManager.LoadAsset<Sprite>("Sprites/muzzle_flash_sprite.xml");
+
+        // Instantiate at 0,0, then parent and set the local tip offset: the world's
+        // Position getter derives from the parent, so the flash rides the arm.
+        var flash = es.Instantiate("MuzzleFlash", Vector2.Zero);
+        arm.AddChild(flash);
+        flash.LocalPosition = TipOffset(_arms.Count, slot);
+        flash.SetZLayer(FlashZLayer);
+
+        var sprite = flash.GetComponent<SpriteComponent>();
+        if (sprite != null)
+            flash.RegisterForInstancedRendering(sprite.Sprite ?? _muzzleFlashSprite);
+
+        var animation = flash.GetComponent<TransformAnimationComponent>();
+        if (animation != null)
+        {
+            // SetSpeed is not needed; the prefab already declares the clip's duration.
+            animation.SetLooping(false);
+            // The clip auto-plays on attach; park it invisible until the first shot.
+            animation.Stop();
+            if (sprite != null)
+                sprite.Color = Color.Transparent;
+            animation.ClipCompleted += (_, _) =>
+            {
+                animation.Stop();
+                if (sprite != null)
+                    sprite.Color = Color.Transparent;
+            };
+        }
     }
 
     public override void OnDetach()

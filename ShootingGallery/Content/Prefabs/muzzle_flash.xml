@@ -1,7 +1,9 @@
-<!-- Muzzle-flash template: plain GameObjectEntity + Sprite/Effect components. Spawned at a
-     gun's tip by MutantArmComponent right when a shot fires; TransformAnimationComponent
-     pops it in (Animations/muzzle_flash.xml) while EffectComponent fades it out, then
-     self-destructs. -->
+<!-- Muzzle-flash template: Sprite + TransformAnimationComponent (Animations/muzzle_flash.xml).
+     Parented to a gun arm by MutantArmComponent (one persistent child per arm) so it
+     follows the arm's recoil; MutantArmComponent plays the clip on every shot and
+     hides it again on ClipCompleted. No EffectComponent: this is a persistent child,
+     not a one-shot effect, and EffectComponent's DestroyAfter lifetime would kill
+     it. The ZLayer (just below the arm sprites) is set by MutantArmComponent. -->
 <Prefab Type="GameObjectEntity" Rotation="0" Sort="22" Active="true">
     <Tags>
         <Tag Name="Effect" />
@@ -16,14 +18,6 @@
         <Component Type="TransformAnimationComponent">
             <Properties>
                 <Property Name="ClipAsset" Value="Animations/muzzle_flash.xml" />
-            </Properties>
-        </Component>
-        <Component Type="EffectComponent">
-            <Properties>
-                <!-- Prefab defaults (the spawn site does not override these). Duration matches
-                     the clip so the flash is fully popped when it fades out. -->
-                <Property Name="Tint" Value="255,255,255,255" />
-                <Property Name="Duration" Value="0.2" />
             </Properties>
         </Component>
     </Components>
