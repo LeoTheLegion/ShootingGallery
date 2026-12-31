@@ -5,10 +5,7 @@
        long and eight short spikes, transparent background. Spawned at the
        gun tip on every shot by MutantArmComponent; see Prefabs/muzzle_flash.xml. -->
   <Source>Sprites/muzzle_flash</Source>
-  <Size>
-    <Width>128</Width>
-    <Height>128</Height>
-  </Size>
+  <PixelsPerUnit>1</PixelsPerUnit>
   <Origin>
     <X>64</X>
     <Y>64</Y>

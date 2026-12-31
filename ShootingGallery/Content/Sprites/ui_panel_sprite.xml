@@ -4,10 +4,7 @@
   <Source>Sprites/ui_panel</Source>
   <!-- AI-generated aged steampunk parchment banner (checkerboard keyed out), resized to 192x64.
        Used as a framed back-plate behind the in-game HUD label clusters. -->
-  <Size>
-    <Width>192</Width>
-    <Height>64</Height>
-  </Size>
+  <PixelsPerUnit>1</PixelsPerUnit>
   <Origin>
     <X>96</X>
     <Y>32</Y>

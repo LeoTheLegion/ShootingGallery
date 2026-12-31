@@ -3,13 +3,10 @@
   <SourceType>texture2d</SourceType>
   <Source>Sprites/crosshairs</Source>
   <!-- AI-generated radioactive metal scope (top-right quadrant of the 2x2 sheet,
-       magenta keyed out). Texture is 512x512; Size 64 keeps the crosshair small. -->
-  <Size>
-    <Width>64</Width>
-    <Height>64</Height>
-  </Size>
+       magenta keyed out). Texture is 512x512; PixelsPerUnit 8 keeps the crosshair small. -->
+  <PixelsPerUnit>8</PixelsPerUnit>
   <Origin>
-    <X>32</X>
-    <Y>32</Y>
+    <X>256</X>
+    <Y>256</Y>
   </Origin>
 </SpriteData>

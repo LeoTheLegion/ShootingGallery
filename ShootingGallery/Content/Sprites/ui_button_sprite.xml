@@ -4,10 +4,7 @@
   <Source>Sprites/ui_button</Source>
   <!-- AI-generated rustic wooden button plate (checkerboard keyed out), resized to 192x64.
        Rendered behind CE's white-text buttons (z-layer 1, below the GUI text pass). -->
-  <Size>
-    <Width>192</Width>
-    <Height>64</Height>
-  </Size>
+  <PixelsPerUnit>1</PixelsPerUnit>
   <Origin>
     <X>96</X>
     <Y>32</Y>

@@ -4,12 +4,9 @@
   <!-- AI-generated weathered skull-and-crossbones target emblem (checkerboard keyed out).
        The red is already in the pixels, so the bomb uses a WHITE resting tint and fades via alpha. -->
   <Source>Sprites/target_bomb</Source>
-  <Size>
-    <Width>90</Width>
-    <Height>90</Height>
-  </Size>
+  <PixelsPerUnit>2.844444</PixelsPerUnit>
   <Origin>
-    <X>45</X>
-    <Y>45</Y>
+    <X>128</X>
+    <Y>128</Y>
   </Origin>
 </SpriteData>

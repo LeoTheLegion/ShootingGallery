@@ -6,10 +6,7 @@
        Art is authored reaching in from the LEFT edge; right-side slots mirror it via
        a negative X scale. Origin sits at the left edge, vertically centered, so the
        AnchorComponent can pin the shoulder exactly on the screen edge. -->
-  <Size>
-    <Width>512</Width>
-    <Height>512</Height>
-  </Size>
+  <PixelsPerUnit>1</PixelsPerUnit>
   <Origin>
     <X>0</X>
     <Y>256</Y>
