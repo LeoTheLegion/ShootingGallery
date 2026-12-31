@@ -2,8 +2,9 @@
      Spawned by TargetComponent at a destroyed (standard/radioactive) target's position.
      The AnimationComponent plays the non-looping "break" animation from
      Animations/target_break_animation.xml (9 frames at 45 ms, 2x the GIF's native
-     pacing); EffectComponent owns the lifetime, matching the 0.405 s clip, and
-     fades the alpha out over the same span. -->
+     pacing); EffectComponent owns the      lifetime, matching the 0.405 s clip. FadeStart 0.6 holds the shattered
+     frames at full opacity for most of the clip and only fades out over the
+     last 40%. -->
 <Prefab Type="GameObjectEntity" Rotation="0" Sort="20" Active="true">
     <Tags>
         <Tag Name="Effect" />
@@ -26,6 +27,7 @@
                 <!-- Duration matches the 9-frame, 45 ms-per-frame (2x) clip. -->
                 <Property Name="Tint" Value="255,255,255,255" />
                 <Property Name="Duration" Value="0.405" />
+                <Property Name="FadeStart" Value="0.6" />
             </Properties>
         </Component>
     </Components>

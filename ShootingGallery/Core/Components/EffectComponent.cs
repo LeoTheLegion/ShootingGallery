@@ -21,6 +21,13 @@ namespace ShootingGallery.Core
         public Color Tint { get; set; } = Color.White;
         public float Duration { get; set; } = 0.3f;
 
+        /// <summary>
+        /// Fraction of <see cref="Duration"/> at which the fade to transparent begins
+        /// (0–1). The default 0 fades from the start; values closer to 1 hold full
+        /// opacity for most of the effect and only fade near the end.
+        /// </summary>
+        public float FadeStart { get; set; }
+
         private SpriteComponent _sprite;
         private float _elapsed;
         private bool _initialized;
@@ -34,10 +41,11 @@ namespace ShootingGallery.Core
             _elapsed += (float)gameTime.ElapsedGameTime.TotalSeconds;
 
             float t = Duration <= 0f ? 1f : Math.Clamp(_elapsed / Duration, 0f, 1f);
-            // Ease-out: fast at the start of the burst, settling as it fades.
-            float eased = 1f - (float)Math.Pow(1f - t, 2f);
-
-            byte alpha = (byte)Math.Round(Math.Clamp(1f - eased, 0f, 1f) * 255f);
+            float fadeStart = Math.Clamp(FadeStart, 0f, 0.95f);
+            // Hold full opacity until FadeStart, then ease-out: fast at the start of the
+            // fade, settling as it disappears.
+            float ft = t <= fadeStart ? 0f : Math.Clamp((t - fadeStart) / (1f - fadeStart), 0f, 1f);
+            byte alpha = (byte)Math.Round((float)Math.Pow(1f - ft, 2f) * 255f);
             _sprite.Color = new Color(Tint.R, Tint.G, Tint.B, alpha);
         }
 
