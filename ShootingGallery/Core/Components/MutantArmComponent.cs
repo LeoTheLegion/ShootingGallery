@@ -168,18 +168,17 @@ public class MutantArmComponent : EntityComponent
 
             // Aim: world angle from the pivot's rest position toward the mouse,
             // measured from the barrel's rest direction (from RawTipOffset, since
-            // no arm points horizontally: ~-49deg base, ~-30deg side arms; mirrors
-            // X-flip the art, so their rest direction is pi - art angle). The
-            // pivot's rotation is just the delta from rest; a negative-X-scaled
-            // child flips the sign of parent rotation visually, so mirrored arms
-            // negate the target.
+            // no arm points horizontally: ~-49deg base, ~-24..-35deg side arms;
+            // mirrors X-flip the art, so their rest direction is pi - art angle).
+            // The pivot's rotation is just that delta from rest (no mirroring
+            // adjustment: the draw transform is R(theta) * F * art for a mirrored
+            // child, and RotatedOffset applies the same flip-then-rotate, so the
+            // tip lands where the mouse is).
             Vector2 toMouse = mouse - rest;
             float worldAngle = MathF.Atan2(toMouse.Y, toMouse.X);
             float artAngle = MathF.Atan2(RawTipOffset(i).Y, RawTipOffset(i).X);
             float restDirection = slot.Mirror ? MathF.PI - artAngle : artAngle;
             float target = worldAngle - restDirection;
-            if (slot.Mirror)
-                target = -target;
             // Wrap the delta to (-pi, pi] before clamping / dead-zoning.
             while (target > MathF.PI)
                 target -= MathF.PI * 2f;

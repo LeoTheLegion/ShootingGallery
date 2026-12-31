@@ -314,11 +314,6 @@
 /processor:EffectProcessor
 /build:Effects/GlowHalo.fx
 
-#begin Effects/PerspectiveTilt.fx
-/importer:EffectImporter
-/processor:EffectProcessor
-/build:Effects/PerspectiveTilt.fx
-
 #begin Scenes/scenes.xml
 /copy:Scenes/scenes.xml
 

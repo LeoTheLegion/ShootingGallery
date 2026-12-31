@@ -440,46 +440,9 @@ public class GameDirectorComponent : EntityComponent
         return es.Instantiate(templateName, position);
     }
 
-    /// <summary>
-    /// Quantizes the spawn row into exactly 3 PerspectiveTilt buckets so
-    /// ShaderComponent.Signature stays stable for batching (Tilt 0f/6f/12f,
-    /// DepthShade 0f/0.15f/0.3f). Only writes when the current value differs
-    /// from the bucket, so the XML 0/0 defaults are untouched for row bucket 0.
-    ///
-    /// Safe to call here: EntitySystem.Instantiate returns after
-    /// EntityPrefabLoader.Instantiate has created every XML component, applied
-    /// its properties, and called AttachPendingComponents (which is also why
-    /// WireTarget can already dereference TargetComponent unguarded), so the
-    /// ShaderComponent is present with EffectAsset set. SetFloat itself is a
-    /// pure dictionary store (no Effect access); values are pushed onto the
-    /// effect at draw/apply time, so it is safe regardless of whether
-    /// ShaderComponent.OnAttach has resolved the asset yet. Radioactive
-    /// targets are excluded — they carry their own GlowRadioactive shader.
-    /// </summary>
-    private static void ApplyRowTilt(Entity targetEntity, int row, int gridRows)
-    {
-        if (gridRows <= 0 || row < 0)
-            return;
-
-        var shader = targetEntity.GetComponent<ShaderComponent>();
-        if (shader == null || shader.EffectAsset != "Effects/PerspectiveTilt")
-            return;
-
-        int bucket = Math.Min(2, row * 3 / gridRows);
-        float tilt = bucket switch { 1 => 6f, 2 => 12f, _ => 0f };
-        float depthShade = bucket switch { 1 => 0.15f, 2 => 0.3f, _ => 0f };
-
-        if (shader.Get<float>("Tilt") != tilt)
-            shader.SetFloat("Tilt", tilt);
-        if (shader.Get<float>("DepthShade") != depthShade)
-            shader.SetFloat("DepthShade", depthShade);
-    }
-
     private void WireTarget(Entity targetEntity, Vector2 position, int row, int col)
     {
         _targetPositionToCell[position] = (row, col);
-
-        ApplyRowTilt(targetEntity, row, _config?.GridRows ?? 0);
 
         var target = targetEntity.GetComponent<TargetComponent>();
 
