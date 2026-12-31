@@ -1,8 +1,9 @@
 <!-- Target-break effect: plays the bullseye breaking apart once, then self-destructs.
      Spawned by TargetComponent at a destroyed (standard/radioactive) target's position.
      The AnimationComponent plays the non-looping "break" animation from
-     Animations/target_break_animation.xml (9 frames at 90 ms); EffectComponent owns the
-     lifetime, matching the 0.81 s clip, and fades the alpha over the same span. -->
+     Animations/target_break_animation.xml (9 frames at 45 ms, 2x the GIF's native
+     pacing); EffectComponent owns the lifetime, matching the 0.405 s clip, and
+     fades the alpha out over the same span. -->
 <Prefab Type="GameObjectEntity" Rotation="0" Sort="20" Active="true">
     <Tags>
         <Tag Name="Effect" />
@@ -22,9 +23,9 @@
         </Component>
         <Component Type="EffectComponent">
             <Properties>
-                <!-- Duration matches the 9-frame, 90 ms-per-frame clip. -->
+                <!-- Duration matches the 9-frame, 45 ms-per-frame (2x) clip. -->
                 <Property Name="Tint" Value="255,255,255,255" />
-                <Property Name="Duration" Value="0.81" />
+                <Property Name="Duration" Value="0.405" />
             </Properties>
         </Component>
     </Components>
