@@ -42,9 +42,11 @@ namespace ShootingGallery.Core;
 /// are still re-anchored every frame in Update, so a recoil is rendered as a temporary
 /// Position offset that decays — never by moving the anchor.
 /// Aim: each frame the pivot rotates (clamped, dead-zoned, exponentially smoothed)
-/// toward the mouse relative to the arm's rest direction, and shifts a few pixels
-/// toward it in screen space; the muzzle flash's LocalPosition is re-derived from
-/// the pivot rotation because CE adds child offsets unrotated.
+/// by how far the mouse sits off the barrel's rest line (a linear projection, not
+/// a bearing delta, so the rotation tracks smoothly instead of saturating at the
+/// clamp), and shifts a few pixels toward it in screen space; the muzzle flash's
+/// LocalPosition is re-derived from the pivot rotation because CE adds child
+/// offsets unrotated.
 /// This component is declared on the crosshair entity (it needs the same OnShoot plumbing)
 /// but the arms are scene-level siblings, not children of the crosshair.
 /// </summary>
@@ -132,6 +134,9 @@ public class MutantArmComponent : EntityComponent
     private const float AimDeadZoneRadians = 3f * (MathF.PI / 180f);
     private const float BaseAimMaxRadians = 20f * (MathF.PI / 180f);
     private const float SideAimMaxRadians = 12f * (MathF.PI / 180f);
+    // Perpendicular mouse travel (px) that reaches the base arm's full
+    // ±20° range; side arms scale it by their smaller clamp.
+    private const float AimGainPx = 700f;
     private const float AimShiftMaxX = 10f;
     private const float AimShiftMaxY = 8f;
     private const float AimSmoothRate = 10f;
@@ -178,29 +183,31 @@ public class MutantArmComponent : EntityComponent
                 recoil = (kickTarget - rest) * (1f - EaseOutBack(progress));
             }
 
-            // Aim: world angle from the pivot's rest position toward the mouse,
-            // measured from the barrel's rest direction (from RawTipOffset, since
-            // no arm points horizontally: ~-49deg base, ~-24..-35deg side arms;
-            // mirrors X-flip the art, so their rest direction is pi - art angle).
-            // The pivot's rotation is just that delta from rest (no mirroring
-            // adjustment: the draw transform is R(theta) * F * art for a mirrored
-            // child, and RotatedOffset applies the same flip-then-rotate, so the
-            // tip lands where the mouse is).
+            // Aim: lean the pivot by how far the mouse sits to one side of the
+            // barrel's rest line (from RawTipOffset, since no arm points
+            // horizontally: ~-49deg base, ~-24..-35deg side arms; mirrors
+            // X-flip the art, so their rest direction is pi - art angle).
+            // A bearing-based delta saturates at the clamp for almost the whole
+            // play field because the pivot sits at the screen edge, so instead
+            // project the mouse displacement onto the axis perpendicular to the
+            // rest direction and scale by AimGainPx: linear and smooth across
+            // the field, 0 on the line of fire, and the same screen-space lean
+            // for mirrored arms (no mirroring adjustment: the draw transform
+            // is R(theta) * F * art for a mirrored child, and RotatedOffset
+            // applies the same flip-then-rotate).
             Vector2 toMouse = mouse - rest;
-            float worldAngle = MathF.Atan2(toMouse.Y, toMouse.X);
             float artAngle = MathF.Atan2(RawTipOffset(i).Y, RawTipOffset(i).X);
             float restDirection = slot.Mirror ? MathF.PI - artAngle : artAngle;
-            float target = worldAngle - restDirection;
-            // Wrap the delta to (-pi, pi] before clamping / dead-zoning.
-            while (target > MathF.PI)
-                target -= MathF.PI * 2f;
-            while (target <= -MathF.PI)
-                target += MathF.PI * 2f;
+            var perpendicular = new Vector2(-MathF.Sin(restDirection), MathF.Cos(restDirection));
+            float maxRadians = i == 0 ? BaseAimMaxRadians : SideAimMaxRadians;
+            // Perpendicular travel for the full base-arm range; side arms scale
+            // proportionally so the whole field maps into their smaller clamp.
+            float fullTravel = AimGainPx * maxRadians / BaseAimMaxRadians;
+            float target = Math.Clamp(
+                Vector2.Dot(toMouse, perpendicular) / fullTravel * maxRadians,
+                -maxRadians, maxRadians);
             if (MathF.Abs(target) <= AimDeadZoneRadians)
                 target = 0f;
-            else
-                target = Math.Clamp(target, -(i == 0 ? BaseAimMaxRadians : SideAimMaxRadians),
-                    i == 0 ? BaseAimMaxRadians : SideAimMaxRadians);
 
             // Aim shift is screen-space only (mouse above shifts the arm up,
             // regardless of mirroring) and keys off the raw aim distance rather
