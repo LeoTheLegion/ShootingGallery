@@ -32,9 +32,10 @@ namespace ShootingGallery.Core;
 /// offset, the mirrored right arm's cut faces right so it gets a positive one. The
 /// seam stays off-screen and the arm reads as growing out of the screen. The base arm
 /// is a centered first-person gun view (Sprites/mutant_arm_extra_sprite.xml) whose
-/// origin is the left edge, vertically centered, so its X offset shifts it to screen
-/// center and its Y offset drops the gun tip just below the game area while the sleeve
-/// stays cut off at the screen bottom.
+/// origin is the left edge, below vertical center on the shoulder below the screen,
+/// so its X offset shifts it to screen center and the pivot rotation swings the
+/// whole arm, while its Y offset still drops the gun tip just below the game area
+/// with the sleeve cut off at the screen bottom.
 ///
 /// Recoil: every shot kicks the firing arm along its aim direction and spawns a muzzle
 /// flash at the barrel tip. Player clicks fire the base arm; mutated arms fire when a
@@ -281,12 +282,14 @@ public class MutantArmComponent : EntityComponent
             _extraArmSprite = AssetManager.LoadAsset<Sprite>(ExtraArmSpriteAsset);
 
         // Base arm: bottom-center, gun tip just below the game area. The sprite's
-        // origin is its left edge, vertically centered, so the -141 X offset centers
-        // the 512px-wide art on screen (640 - 141 = 499, the sprite's horizontal
-        // center at scale 0.55) and the -20 Y offset puts the gun tip (top of the
-        // sprite, ~135px above the origin at this scale) at y ~565, just below the
-        // spawn area's bottom edge (550), with the sleeve cut off at the screen bottom.
-        SpawnAnchoredArm(es, new ArmSlot(AnchorPreset.BottomCenter, new Vector2(-141, -20), false), _baseArmSprite);
+        // origin is its left edge, 164 source px below vertical center (see
+        // mutant_arm_extra_sprite.xml), so the -141 X offset centers the 512px-wide
+        // art on screen (640 - 141 = 499) and the +70 Y offset lands the origin —
+        // the shoulder — at y 790, below the screen. Rotating about the shoulder
+        // swings the whole arm; the drop still puts the gun tip at y ~565, just
+        // below the spawn area's bottom edge (550), with the sleeve cut off at
+        // the screen bottom.
+        SpawnAnchoredArm(es, new ArmSlot(AnchorPreset.BottomCenter, new Vector2(-141, 70), false), _baseArmSprite);
 
         // Mutated arms: one per unlocked slot, going around the perimeter.
         for (int i = 0; i < _mutationLevel && i < Slots.Length; i++)
@@ -335,6 +338,11 @@ public class MutantArmComponent : EntityComponent
         _ => new Vector2(-1, 0),
     };
 
+    /// <summary>World px the base arm's origin sits below vertical center:
+    /// (420 - 256) source px at ArmScale 0.55. Mirrors the shoulder drop in
+    /// mutant_arm_extra_sprite.xml when measuring from the origin.</summary>
+    private const float BaseArmShoulderDropPx = 90.2f;
+
     /// <summary>Unrotated tip offset (tip + hand setback) in art space, before the
     /// slot's mirror flip. <see cref="TipOffset"/> applies that flip; Update
     /// rotates the raw vector about the pivot for the current rotation.</summary>
@@ -344,9 +352,10 @@ public class MutantArmComponent : EntityComponent
         {
             // Base arm: barrel tip is centered on the sprite horizontally
             // (x ~205 of 512) and starts at y ~24 of 512 (CSS y ~554 at rest,
-            // i.e. world y ~572), so the offset from the resolved BottomCenter
-            // anchor (499, 700) is (+113, -128) in world px.
-            0 => new Vector2(113f, -128f),
+            // i.e. world y ~572). Measured from the shoulder origin (0, 420),
+            // the offset from the resolved BottomCenter anchor (499, 790) is
+            // (+113, -218.2) in world px.
+            0 => new Vector2(113f, -128f - BaseArmShoulderDropPx),
             // Bottom-left: barrel tip is at the hand end of the reach.
             1 => new Vector2(210f, -120f),
             // Right edge: hand end; X flips for the mirrored slot.

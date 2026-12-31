@@ -2,14 +2,15 @@
 <SpriteData xmlns="https://schemas.coreessentials.monogame/2025/sprite">
   <SourceType>texture2d</SourceType>
   <Source>Sprites/mutant_arm_extra</Source>
-  <!-- First-person mutated arm HUD sprite (AI-generated, see docs/art-asset-prompts.md).
-       The clean (non-mutant) gunslinger arm used for the extra mutation slots; the
-       base arm uses Sprites/mutant_arm_sprite.xml. Art is authored reaching in from
-       the LEFT edge; right-side slots mirror it via a negative X scale. Origin sits
-       at the left edge, vertically centered, so the shoulder pins on the screen edge. -->
+  <!-- First-person gunslinger arm HUD sprite (AI-generated, see docs/art-asset-prompts.md).
+       The clean (non-mutant) arm used for the base arm; the mutation slots use
+       Sprites/mutant_arm_sprite.xml. Origin sits at the left edge, 164 source px
+       below vertical center so it lands on the shoulder below the screen when the
+       arm rests at its anchor: rotating about it swings the whole arm instead of
+       pivoting inside the visible forearm. -->
   <PixelsPerUnit>1</PixelsPerUnit>
   <Origin>
     <X>0</X>
-    <Y>256</Y>
+    <Y>420</Y>
   </Origin>
 </SpriteData>
