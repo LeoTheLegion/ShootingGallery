@@ -136,6 +136,18 @@ public class MutantArmComponent : EntityComponent
     private const float AimShiftMaxY = 8f;
     private const float AimSmoothRate = 10f;
 
+    // Hand tilt (Effects/ArmTilt): a fake-perspective shear + edge shade driven
+    // by the aim delta from rest. The lean is toward the side the mouse has
+    // pulled the aim, and 0 at rest — the flat sprite at rotation/shift zero.
+    // Values are quantized before SetFloat so nearby aim angles batch into one
+    // render run instead of splitting per unique float. The shear is expressed
+    // in logical screen pixels (see ArmTilt.fx): the ±20deg base and ±12deg
+    // side clamps map to ±18px / ±10.8px via this scale.
+    private const float TiltPxPerRadian = 51.6f;
+    private const float TiltQuantizePx = 4f;
+    private const float ShadePerRadian = 0.5f;
+    private const float ShadeQuantizeStep = 0.05f;
+
     public override void Update(GameTime gameTime)
     {
         TrySubscribeToShots();
@@ -202,6 +214,20 @@ public class MutantArmComponent : EntityComponent
             currentRotation += (target - currentRotation) * smooth;
             currentShift += (targetShift - currentShift) * smooth;
             _arms[i] = (pivot, arm, slot, kickTarget, newKickSeconds, currentRotation, currentShift, flash);
+
+            // Tilt the hand with the aim: the shear scales with the smoothed
+            // rotation, so the lean grows as the pivot eases toward the mouse
+            // and settles back to flat at rest. Mirrored arms lean the same
+            // screen-space way — Tilt uses UV.x of the drawn (already flipped)
+            // quad, so no mirror adjustment here either.
+            var shader = arm.GetComponent<ShaderComponent>();
+            if (shader != null)
+            {
+                float tiltPx = MathF.Round(currentRotation * TiltPxPerRadian / TiltQuantizePx) * TiltQuantizePx;
+                float shade = MathF.Round(currentRotation * ShadePerRadian / ShadeQuantizeStep) * ShadeQuantizeStep;
+                shader.SetFloat("Tilt", tiltPx);
+                shader.SetFloat("DepthShade", shade);
+            }
 
             pivot.Position = rest + recoil + currentShift;
             pivot.Rotation = currentRotation;
@@ -429,6 +455,17 @@ public class MutantArmComponent : EntityComponent
         pivot.AddChild(arm);
         arm.LocalPosition = Vector2.Zero;
 
+        // Game-only fake-perspective tilt (Effects/ArmTilt), driven from Update:
+        // the hand leans toward the mouse beyond the pivot rotation alone.
+        // Declared BEFORE the SpriteComponent: SpriteComponent auto-creates a
+        // basic ShaderComponent on attach when none exists (and an AddComponent
+        // after would collide with it), and the effect resolves in OnAttach,
+        // so the asset must be set before attach. SetFloat initial values so
+        // the first frame is flat before Update runs.
+        var tilt = new ShaderComponent { EffectAsset = "Effects/ArmTilt" };
+        tilt.SetFloat("Tilt", 0f);
+        tilt.SetFloat("DepthShade", 0f);
+        arm.AddComponent(tilt);
         arm.AddComponent(new SpriteComponent(armSprite));
         if (slot.Mirror)
             arm.Scale = new Vector2(-ArmScale, ArmScale);

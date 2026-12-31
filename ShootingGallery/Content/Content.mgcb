@@ -314,6 +314,11 @@
 /processor:EffectProcessor
 /build:Effects/GlowHalo.fx
 
+#begin Effects/ArmTilt.fx
+/importer:EffectImporter
+/processor:EffectProcessor
+/build:Effects/ArmTilt.fx
+
 #begin Scenes/scenes.xml
 /copy:Scenes/scenes.xml
 
