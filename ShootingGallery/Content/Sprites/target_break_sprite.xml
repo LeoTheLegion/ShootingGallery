@@ -2,13 +2,13 @@
 <SpriteData xmlns="https://schemas.coreessentials.monogame/2025/sprite">
   <SourceType>spritesheet</SourceType>
   <!-- Bullseye breaking apart, all 9 sheet frames in order. The GIF's native
-       pacing is 90 ms per frame, played at 2x speed (45 ms / 22.22 fps, 9 frames
-       = 0.405 s total) so the shatter reads as a quick break, not a slow fade.
+       pacing is 90 ms per frame, played at 4x speed (22.5 ms / 44.44 fps, 9 frames
+       = 0.2025 s total) so the shatter reads as an instant break.
        PixelsPerUnit maps source pixels to game units: the 512x350 sheet
        frames render at ~160x109 so the effect reads as a shatter, not a
        full-grid takeover. -->
   <Source>Sprites/target_break_sheet.xml</Source>
   <PixelsPerUnit>3.2</PixelsPerUnit>
   <Frames>0,1,2,3,4,5,6,7,8</Frames>
-  <FrameRate>22.22</FrameRate>
+  <FrameRate>44.44</FrameRate>
 </SpriteData>

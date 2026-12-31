@@ -15,6 +15,7 @@
         <Prefab Name="Popup" Asset="Prefabs/popup.xml" />
         <!-- Transient hit/detonation effects, spawned by TargetComponent on impact. -->
         <Prefab Name="TargetBreak" Asset="Prefabs/target_break.xml" />
+        <Prefab Name="TargetShatter" Asset="Prefabs/TargetShatter.xml" />
         <Prefab Name="HitEffect" Asset="Prefabs/hit_effect.xml" />
         <Prefab Name="BombEffect" Asset="Prefabs/bomb_effect.xml" />
         <Prefab Name="MuzzleFlash" Asset="Prefabs/muzzle_flash.xml" />
