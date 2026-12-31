@@ -65,6 +65,7 @@
           <Property Name="EffectAsset" Value="Effects/RadiationVignette" />
         </Properties>
         <EffectParameter Name="Intensity" Value="0.0" />
+        <EffectParameter Name="Time" Value="0.0" />
       </Component>
     </Components>
   </EntityDefinition>

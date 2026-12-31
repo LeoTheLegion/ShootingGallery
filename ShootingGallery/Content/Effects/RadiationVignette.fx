@@ -3,16 +3,19 @@
 // It is drawn by a full-screen SpriteComponent (radiationOverlay, 1280x720) at ZLayer -2 — above the
 // backdrop (-3), below the radioactive halos (-1) and every target (0). That placement is the whole
 // point: because it sits behind the targets in normal scene order, the targets OCCLUDE it pixel-wise —
-// a post pass would render on top of everything and tint the targets too. The shader only needs screen-space UV to shape
-// the vignette; the carrier texture bound to sampler0 is sampled only to keep the read live on ANGLE
-// and its pixels are otherwise ignored — the vignette is purely procedural, so it stays symmetric
-// and covers the full screen regardless of the carrier art. Output is a sickly radioactive
-// green whose alpha rises toward the edges, scaled by `Intensity` (0..1) which ScreenFxComponent drives
-// from the current radiation level via the overlay's ShaderComponent.
+// a post pass would render on top of everything and tint the targets too. The vignette shape comes
+// from the carrier art (radiation_overlay.png): its alpha is ~0 over the central field and rises to 1
+// at the edges (the "black blob" in the art is transparent, not black), so the shader multiplies the
+// sampled texture alpha by a slow radial wave and by `Intensity` (0..1) which ScreenFxComponent
+// drives from the current radiation level via the overlay's ShaderComponent. The wave breathes the
+// border in and out with `Time` so the radiation reads as living gas rather than a static frame.
 float4x4 Projection;
 
 // 0 = no vignette, 1 = full. Driven by ScreenFxComponent from the director's radiation state.
 float Intensity;
+
+// Seconds since the scene loaded, driven by ScreenFxComponent. Drives the wave phase.
+float Time;
 
 sampler VignetteTex;
 
@@ -45,24 +48,26 @@ float4 MainPS(VSOutput input) : COLOR
     float2 centered = input.UV - 0.5;
     float dist = length(centered * 2.0);
 
-    // Confine the effect to a narrow outer frame: zero everywhere inside dist < 0.85 (the whole
-    // central target grid stays clean) and ramping to full at the straight-edge midpoint (dist ~1.0),
-    // clamped at the corners. As radiation rises the green only ever lives in this border band — it
-    // grows stronger there but never washes over the targets.
-    float edge = saturate((dist - 0.85) / (1.0 - 0.85));
-
-    // Scale by the radiation intensity — ScreenFxComponent eases this up/down, so no per-frame
-    // temporal term is needed here (keeps the pass cheap and free of banding artifacts).
-    float alpha = saturate(edge * Intensity);
-
-    // Sample sampler0 so the read stays live on ANGLE, but do NOT multiply by its pixels: the
-    // carrier art (radiation_overlay.png) has an off-center black blob, so its rgb would leak
-    // that asymmetry into the vignette — wider green on the left, thinner on the right. The
-    // vignette is purely procedural from UV, so it stays symmetric and full-screen.
     float4 src = tex2D(VignetteTex, input.UV);
 
-    // Sickly radioactive green (matches the game's accent hue).
-    float3 baseColor = float3(0.35, 1.0, 0.4);
+    // The carrier art is the vignette shape: alpha ~0 over the central field, rising to 1 at the
+    // edges (the dark blob in the art is transparent). Confine to the outer frame anyway, so any
+    // semi-transparent smudge in the field never leaks green over the targets.
+    float edgeGuard = smoothstep(0.75, 1.0, dist);
+    float shape = src.a * edgeGuard;
+
+    // Slow radial wave: rings of stronger/weaker green travel outward from the center, so
+    // the border breathes instead of sitting as a static frame. 0.65..1.0 keeps the wave
+    // a shimmer, not a blink.
+    float wave = 0.65 + 0.35 * (0.5 + 0.5 * sin(dist * 14.0 - Time * 3.0));
+
+    // Scale by the radiation intensity — ScreenFxComponent eases this up/down — and keep
+    // the whole effect slightly transparent so the backdrop still shows through.
+    float alpha = saturate(shape * wave * Intensity * 0.85);
+
+    // Sickly radioactive green (matches the game's accent hue), faintly tinted by the
+    // carrier art's own green so the gas keeps its smoky character.
+    float3 baseColor = float3(0.35, 1.0, 0.4) * (0.85 + 0.3 * dot(src.rgb, float3(0.299, 0.587, 0.114)));
 
     // PREMULTIPLIED output: CE draws post passes with BlendState.AlphaBlend (One, InverseSourceAlpha),
     // which expects rgb already scaled by alpha. Emitting straight color+alpha instead makes SpriteBatch

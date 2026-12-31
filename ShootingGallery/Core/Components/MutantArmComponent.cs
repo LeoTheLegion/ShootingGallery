@@ -17,20 +17,21 @@ namespace ShootingGallery.Core;
 /// moving the anchor. AnchorComponent.Update cannot position root entities (it only
 /// resolves a canvas up the parent chain), so this component drives pivot Position itself.
 ///
-/// Slot layout (going around the screen perimeter):
+/// Slot layout (all along the BOTTOM edge, fanning out from the cowboy):
 ///   level 0 (start):  base arm, bottom-center, gun tip just below the game area
 ///                     (the cowboy's own arm)
-///   level 1:          + bottom-left corner, rising up beside the base hand
-///   level 2:          + right edge, reaching left (mirrored)
-///   level 3:          + left edge, reaching right
+///   level 1:          + bottom-left corner, rising up-right toward the play field
+///   level 2:          + bottom-right corner, mirrored, reaching up-left
+///   level 3:          + mid-left on the bottom, between the corner arm and base
 ///
 /// The extra mutation arms are authored reaching in from the LEFT edge with their origin
-/// at the left edge, vertically centered; right-side slots mirror them with a negative
-/// X scale. No rotation anywhere: the art has a hard cut at the sleeve (~38px in from
-/// the sprite's left edge at this scale), so every slot offsets its anchor past the
-/// screen edge in the direction the cut faces — left-facing cuts get a negative X
-/// offset, the mirrored right arm's cut faces right so it gets a positive one. The
-/// seam stays off-screen and the arm reads as growing out of the screen. The base arm
+/// at the left edge, vertically centered; the right-side slot mirrors them with a
+/// negative X scale. The art has a hard cut at the sleeve (~38px in from the sprite's
+/// left edge at this scale), so every bottom slot drops its anchor below the screen
+/// edge (positive Y offset) and pushes the cut past the side edge in the direction
+/// the cut faces — left-facing cuts get a negative X offset, the mirrored right arm's
+/// cut faces right so it gets a positive one. The seam stays off-screen and the arm
+/// reads as growing out of the counter. The base arm
 /// is a centered first-person gun view (Sprites/mutant_arm_extra_sprite.xml) whose
 /// origin is the left edge, below vertical center on the shoulder below the screen,
 /// so its X offset shifts it to screen center and the pivot rotation swings the
@@ -43,11 +44,13 @@ namespace ShootingGallery.Core;
 /// are still re-anchored every frame in Update, so a recoil is rendered as a temporary
 /// Position offset that decays — never by moving the anchor.
 /// Aim: each frame the pivot rotates (clamped, dead-zoned, exponentially smoothed)
-/// by how far the mouse sits off the barrel's rest line (a linear projection, not
-/// a bearing delta, so the rotation tracks smoothly instead of saturating at the
-/// clamp), and shifts a few pixels toward it in screen space; the muzzle flash's
-/// LocalPosition is re-derived from the pivot rotation because CE adds child
-/// offsets unrotated.
+/// by how far the mouse sits LEFT or RIGHT of the barrel tip — all arms spawn
+/// along the bottom and point up-ish, so horizontal distance is the signal that
+/// makes the whole arm swing toward the cursor, while vertical mouse travel only
+/// shifts the arm a few pixels in screen space (a shoulder-based projection let
+/// the vertical distance dominate and pinned most of the play field in the dead
+/// zone, so the lean read as absent). The muzzle flash's LocalPosition is
+/// re-derived from the pivot rotation because CE adds child offsets unrotated.
 /// This component is declared on the crosshair entity (it needs the same OnShoot plumbing)
 /// but the arms are scene-level siblings, not children of the crosshair.
 /// </summary>
@@ -73,19 +76,22 @@ public class MutantArmComponent : EntityComponent
     /// <summary>One screen-edge slot: anchor preset, pixel offset, and whether to mirror.</summary>
     private readonly record struct ArmSlot(AnchorPreset Preset, Vector2 Offset, bool Mirror);
 
-    // Order matters: slot i appears when mutation level reaches i+1.
+    // Order matters: slot i appears when mutation level reaches i+1. All slots sit
+    // along the bottom edge; the positive Y offsets drop the origin (and the sleeve
+    // cut) below the screen so only the hand and gun rise from the counter.
     private static readonly ArmSlot[] Slots =
     {
-        // Level 1: bottom-left corner, rising up beside the base hand. The -50 X offset
-        // pushes the cut sleeve past the left screen edge.
-        new ArmSlot(AnchorPreset.BottomLeft, new Vector2(-50, 0), false),
-        // Level 2: right edge, reaching left (mirrored). The mirrored cut faces RIGHT,
-        // so the +60 X offset pushes it past the right screen edge (a negative offset
-        // would pull the seam into view).
-        new ArmSlot(AnchorPreset.MiddleRight, new Vector2(60, -60), true),
-        // Level 3: left edge, reaching right. The -50 X offset pushes the cut sleeve
-        // past the left screen edge.
-        new ArmSlot(AnchorPreset.MiddleLeft, new Vector2(-50, -60), false),
+        // Level 1: bottom-left corner, rising up-right. The -50 X offset pushes
+        // the cut sleeve past the left screen edge.
+        new ArmSlot(AnchorPreset.BottomLeft, new Vector2(-50, 20), false),
+        // Level 2: bottom-right corner, mirrored, reaching up-left. The mirrored
+        // cut faces RIGHT, so the +50 X offset pushes it past the right screen
+        // edge (a negative offset would pull the seam into view).
+        new ArmSlot(AnchorPreset.BottomRight, new Vector2(50, 20), true),
+        // Level 3: mid-left on the bottom, between the corner arm and the base
+        // arm. The -340 X offset puts the origin at x 300, clear of the base
+        // hand at x ~612.
+        new ArmSlot(AnchorPreset.BottomCenter, new Vector2(-340, 20), false),
     };
 
     private int _mutationLevel;
@@ -135,9 +141,10 @@ public class MutantArmComponent : EntityComponent
     private const float AimDeadZoneRadians = 3f * (MathF.PI / 180f);
     private const float BaseAimMaxRadians = 20f * (MathF.PI / 180f);
     private const float SideAimMaxRadians = 12f * (MathF.PI / 180f);
-    // Perpendicular mouse travel (px) that reaches the base arm's full
-    // ±20° range; side arms scale it by their smaller clamp.
-    private const float AimGainPx = 700f;
+    // Horizontal mouse distance (px) from the barrel tip that reaches the arm's
+    // full aim range; every arm shares the gain, so its smaller side clamp
+    // simply saturates sooner.
+    private const float AimGainPx = 550f;
     private const float AimShiftMaxX = 10f;
     private const float AimShiftMaxY = 8f;
     private const float AimSmoothRate = 10f;
@@ -184,28 +191,18 @@ public class MutantArmComponent : EntityComponent
                 recoil = (kickTarget - rest) * (1f - EaseOutBack(progress));
             }
 
-            // Aim: lean the pivot by how far the mouse sits to one side of the
-            // barrel's rest line (from RawTipOffset, since no arm points
-            // horizontally: ~-49deg base, ~-24..-35deg side arms; mirrors
-            // X-flip the art, so their rest direction is pi - art angle).
-            // A bearing-based delta saturates at the clamp for almost the whole
-            // play field because the pivot sits at the screen edge, so instead
-            // project the mouse displacement onto the axis perpendicular to the
-            // rest direction and scale by AimGainPx: linear and smooth across
-            // the field, 0 on the line of fire, and the same screen-space lean
-            // for mirrored arms (no mirroring adjustment: the draw transform
-            // is R(theta) * F * art for a mirrored child, and RotatedOffset
-            // applies the same flip-then-rotate).
+            // Aim: lean the pivot by how far the mouse sits left or right of
+            // the barrel tip (world position at rest, mirror-flipped via
+            // TipOffset). Positive rotation is clockwise on screen, so a mouse
+            // left of the tip takes a negative target and the tip swings left;
+            // the same screen-space rule holds for mirrored arms (draw
+            // transform is R(theta) * F * art, and RotatedOffset applies the
+            // same flip-then-rotate), so no mirroring adjustment is needed.
+            Vector2 tip = rest + TipOffset(i, slot);
             Vector2 toMouse = mouse - rest;
-            float artAngle = MathF.Atan2(RawTipOffset(i).Y, RawTipOffset(i).X);
-            float restDirection = slot.Mirror ? MathF.PI - artAngle : artAngle;
-            var perpendicular = new Vector2(-MathF.Sin(restDirection), MathF.Cos(restDirection));
             float maxRadians = i == 0 ? BaseAimMaxRadians : SideAimMaxRadians;
-            // Perpendicular travel for the full base-arm range; side arms scale
-            // proportionally so the whole field maps into their smaller clamp.
-            float fullTravel = AimGainPx * maxRadians / BaseAimMaxRadians;
             float target = Math.Clamp(
-                Vector2.Dot(toMouse, perpendicular) / fullTravel * maxRadians,
+                (mouse.X - tip.X) / AimGainPx * maxRadians,
                 -maxRadians, maxRadians);
             if (MathF.Abs(target) <= AimDeadZoneRadians)
                 target = 0f;
@@ -291,7 +288,7 @@ public class MutantArmComponent : EntityComponent
         // the screen bottom.
         SpawnAnchoredArm(es, new ArmSlot(AnchorPreset.BottomCenter, new Vector2(-141, 70), false), _baseArmSprite);
 
-        // Mutated arms: one per unlocked slot, going around the perimeter.
+        // Mutated arms: one per unlocked slot, fanning out along the bottom.
         for (int i = 0; i < _mutationLevel && i < Slots.Length; i++)
             SpawnAnchoredArm(es, Slots[i], _extraArmSprite);
     }
@@ -301,8 +298,10 @@ public class MutantArmComponent : EntityComponent
     private const float KickDecaySeconds = 0.35f;
     private const float RecoilDistance = 32f;
 
-    // Kick direction per arm index: base arm kicks up, bottom-left kicks up-left,
-    // right-edge arm kicks left, left-edge arm kicks right. Mirror arms flip X.
+    // Kick direction per arm index: base arm kicks up, the left bottom arms
+    // kick up-left / right, the mirrored right bottom arm kicks left (its
+    // entry direction flips X). The right corner entry is (1, 0), so the
+    // mirror flip makes it kick left.
     private static readonly Vector2[] KickDirections =
     {
         new Vector2(0, -1),    // base arm: gun points straight up
