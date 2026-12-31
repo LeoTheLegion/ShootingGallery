@@ -356,6 +356,9 @@
 #begin Prefabs/TargetShatter.xml
 /copy:Prefabs/TargetShatter.xml
 
+#begin Prefabs/TargetShatterGreen.xml
+/copy:Prefabs/TargetShatterGreen.xml
+
 #begin Particles/shard.png
 /importer:TextureImporter
 /processor:TextureProcessor
@@ -368,6 +371,9 @@
 
 #begin Particles/target_shatter.xml
 /copy:Particles/target_shatter.xml
+
+#begin Particles/target_shatter_green.xml
+/copy:Particles/target_shatter_green.xml
 
 #begin Prefabs/bomb_effect.xml
 /copy:Prefabs/bomb_effect.xml

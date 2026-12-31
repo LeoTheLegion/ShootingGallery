@@ -201,7 +201,7 @@ public class TargetComponent : EntityComponent
                                            _config.ScoreRegularMedium,
                                            _config.ScoreRegularSmall));
                 OnRadiationChange?.Invoke(this, new TargetRadiationEventArgs(_config.RadiationRegular));
-                SpawnEffect("TargetBreak");
+                SpawnBreak(Color.White);
                 SpawnEffect("TargetShatter");
                 Destroy();
                 break;
@@ -211,8 +211,10 @@ public class TargetComponent : EntityComponent
                                            _config.ScoreRadioactiveMedium,
                                            _config.ScoreRadioactiveSmall));
                 OnRadiationChange?.Invoke(this, new TargetRadiationEventArgs(_config.RadiationRadioactive));
-                SpawnEffect("TargetBreak");
-                SpawnEffect("TargetShatter");
+                // Radioactive breaks/shatter read green: tint the break sprite, and
+                // use the green shatter variant instead of the white-hot one.
+                SpawnBreak(Color.FromNonPremultiplied(80, 230, 80, 255));
+                SpawnEffect("TargetShatterGreen");
                 Destroy();
                 break;
 
@@ -232,6 +234,20 @@ public class TargetComponent : EntityComponent
     private void SpawnEffect(string prefabName)
     {
         InstantiatePrefab(prefabName, Owner.Position);
+    }
+
+    /// <summary>
+    /// Spawns the bullseye break effect, tinting its sprite with <paramref name="tint"/>
+    /// (white for standard targets, green for radioactive ones). The tint is poked
+    /// right after instantiation, before the effect's first Update, so
+    /// EffectComponent.EnsureInitialized picks it up.
+    /// </summary>
+    private void SpawnBreak(Color tint)
+    {
+        var effect = InstantiatePrefab("TargetBreak", Owner.Position)
+            ?.GetComponent<EffectComponent>();
+        if (effect != null)
+            effect.Tint = tint;
     }
 
     private int CalculateScore(int large, int medium, int small)

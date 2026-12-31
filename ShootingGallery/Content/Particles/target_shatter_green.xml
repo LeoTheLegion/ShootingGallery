@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Green variant of Particles/target_shatter.xml: inherits every motion
+  tuning from the base and only repaints the life curve radioactive
+  green. No duplication — edit the base and this follows.
+-->
+<ParticleEffectData Base="target_shatter.xml" xmlns="https://schemas.coreessentials.monogame/2025/particleeffect">
+  <StartColor>200,255,170</StartColor>
+  <MidColor>130,255,80,200</MidColor>
+  <EndColor>50,180,40,160</EndColor>
+</ParticleEffectData>
