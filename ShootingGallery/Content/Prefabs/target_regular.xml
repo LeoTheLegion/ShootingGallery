@@ -16,6 +16,13 @@
                 <Property Name="Origin" Value="0.5,0.5" />
             </Properties>
         </Component>
+        <Component Type="ShaderComponent">
+            <Properties>
+                <Property Name="EffectAsset" Value="Effects/PerspectiveTilt" />
+            </Properties>
+            <EffectParameter Name="Tilt" Value="0" />
+            <EffectParameter Name="DepthShade" Value="0" />
+        </Component>
         <Component Type="TweenComponent" />
         <Component Type="TargetComponent">
             <Properties>

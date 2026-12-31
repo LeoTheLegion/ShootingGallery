@@ -12,8 +12,10 @@ namespace ShootingGallery.Core;
 /// Owns the player's first-person mutated arms. The game is first person: there is always
 /// exactly ONE crosshair (on the crosshair entity); mutation is shown by arms growing out of
 /// the SCREEN EDGES, each positioned from the screen rect via AnchorComponent.ResolvePosition
-/// — never near the cursor. Arms are root entities, so AnchorComponent.Update cannot position
-/// them (it only resolves a canvas up the parent chain); this component drives Position itself.
+/// — never near the cursor. Each arm is a child at LocalPosition Zero of a root pivot
+/// entity, so the pivot's Position/Rotation can aim the arm around its shoulder without
+/// moving the anchor. AnchorComponent.Update cannot position root entities (it only
+/// resolves a canvas up the parent chain), so this component drives pivot Position itself.
 ///
 /// Slot layout (going around the screen perimeter):
 ///   level 0 (start):  base arm, bottom-center, gun tip just below the game area
@@ -39,6 +41,10 @@ namespace ShootingGallery.Core;
 /// random shot is triggered (CrosshairComponent.ShootEventArgs.ArmIndex 1..N). The arms
 /// are still re-anchored every frame in Update, so a recoil is rendered as a temporary
 /// Position offset that decays — never by moving the anchor.
+/// Aim: each frame the pivot rotates (clamped, dead-zoned, exponentially smoothed)
+/// toward the mouse relative to the arm's rest direction, and shifts a few pixels
+/// toward it in screen space; the muzzle flash's LocalPosition is re-derived from
+/// the pivot rotation because CE adds child offsets unrotated.
 /// This component is declared on the crosshair entity (it needs the same OnShoot plumbing)
 /// but the arms are scene-level siblings, not children of the crosshair.
 /// </summary>
@@ -80,7 +86,9 @@ public class MutantArmComponent : EntityComponent
     };
 
     private int _mutationLevel;
-    private readonly List<(Entity Arm, ArmSlot Slot, Vector2 KickTarget, float KickSeconds)> _arms = new();
+    // Per arm: root pivot (Position/Rotation driven in Update), arm child,
+    // slot, recoil kick state, smoothed aim state, and the cached flash child.
+    private readonly List<(Entity Pivot, Entity Arm, ArmSlot Slot, Vector2 KickTarget, float KickSeconds, float CurrentRotation, Vector2 CurrentShift, Entity Flash)> _arms = new();
     private Sprite _baseArmSprite;
     private Sprite _extraArmSprite;
     private Sprite _muzzleFlashSprite;
@@ -116,33 +124,93 @@ public class MutantArmComponent : EntityComponent
         }
     }
 
+    // Aim tuning: pivot rotation (radians) toward the mouse, clamped per arm and
+    // zeroed inside the dead zone; aim shift (screen-space pixels) toward the mouse,
+    // zeroed only when the mouse is (nearly) on the pivot itself. Both smooth with the
+    // same exponential factor as the kick, so mouse-at-rest (rotation 0, shift zero)
+    // is the exact preserved baseline.
+    private const float AimDeadZoneRadians = 3f * (MathF.PI / 180f);
+    private const float BaseAimMaxRadians = 20f * (MathF.PI / 180f);
+    private const float SideAimMaxRadians = 12f * (MathF.PI / 180f);
+    private const float AimShiftMaxX = 10f;
+    private const float AimShiftMaxY = 8f;
+    private const float AimSmoothRate = 10f;
+
     public override void Update(GameTime gameTime)
     {
         TrySubscribeToShots();
-        // AnchorComponent only positions entities under a canvas; these arms are root
-        // entities, so resolve their screen-edge positions here every frame. A recoil
-        // offsets the resolved position while its kick timer still runs, so the arm
-        // never drifts from its slot once the kick decays.
+        // AnchorComponent only positions entities under a canvas; the pivots are
+        // root entities, so resolve their screen-edge positions here every frame.
+        // Recoil offsets the resolved position while its kick timer still runs,
+        // and the aim shift adds on top — the arm never drifts from its slot once
+        // the kick decays and the mouse returns to rest.
         var rect = new Rectangle(0, 0, ScreenWidth, ScreenHeight);
+        float elapsed = (float)gameTime.ElapsedGameTime.TotalSeconds;
+        float smooth = 1f - MathF.Exp(-AimSmoothRate * elapsed);
+        Vector2 mouse = Owner?.Position ?? Vector2.Zero;
         for (int i = 0; i < _arms.Count; i++)
         {
-            var arm = _arms[i].Arm;
-            if (arm.Destroyed)
+            var (pivot, arm, slot, kickTarget, kickSeconds, currentRotation, currentShift, flash) = _arms[i];
+            if (pivot.Destroyed || arm.Destroyed)
                 continue;
 
-            var (_, slot, kickTarget, kickSeconds) = _arms[i];
             var rest = AnchorComponent.ResolvePosition(AnchorComponent.ToVector2(slot.Preset), slot.Offset, rect);
+            Vector2 recoil = Vector2.Zero;
+            float newKickSeconds = kickSeconds;
             if (kickSeconds > 0f)
             {
-                var remaining = kickSeconds - (float)gameTime.ElapsedGameTime.TotalSeconds;
-                _arms[i] = (_arms[i].Arm, slot, kickTarget, remaining);
+                var remaining = kickSeconds - elapsed;
+                newKickSeconds = remaining;
                 var progress = 1f - Math.Clamp(remaining / KickDecaySeconds, 0f, 1f);
-                arm.Position = rest + (kickTarget - rest) * (1f - EaseOutBack(progress));
+                // KickTarget is the peak; EaseOutBack overshoots past 1 mid-decay.
+                recoil = (kickTarget - rest) * (1f - EaseOutBack(progress));
             }
+
+            // Aim: world angle from the pivot's rest position toward the mouse,
+            // measured from the barrel's rest direction (from RawTipOffset, since
+            // no arm points horizontally: ~-49deg base, ~-30deg side arms; mirrors
+            // X-flip the art, so their rest direction is pi - art angle). The
+            // pivot's rotation is just the delta from rest; a negative-X-scaled
+            // child flips the sign of parent rotation visually, so mirrored arms
+            // negate the target.
+            Vector2 toMouse = mouse - rest;
+            float worldAngle = MathF.Atan2(toMouse.Y, toMouse.X);
+            float artAngle = MathF.Atan2(RawTipOffset(i).Y, RawTipOffset(i).X);
+            float restDirection = slot.Mirror ? MathF.PI - artAngle : artAngle;
+            float target = worldAngle - restDirection;
+            if (slot.Mirror)
+                target = -target;
+            // Wrap the delta to (-pi, pi] before clamping / dead-zoning.
+            while (target > MathF.PI)
+                target -= MathF.PI * 2f;
+            while (target <= -MathF.PI)
+                target += MathF.PI * 2f;
+            if (MathF.Abs(target) <= AimDeadZoneRadians)
+                target = 0f;
             else
-            {
-                arm.Position = rest;
-            }
+                target = Math.Clamp(target, -(i == 0 ? BaseAimMaxRadians : SideAimMaxRadians),
+                    i == 0 ? BaseAimMaxRadians : SideAimMaxRadians);
+
+            // Aim shift is screen-space only (mouse above shifts the arm up,
+            // regardless of mirroring) and keys off the raw aim distance rather
+            // than the rotation dead zone, so it tracks the mouse smoothly
+            // instead of jumping when the angle crosses 3deg.
+            Vector2 targetShift = toMouse.Length() <= 2f
+                ? Vector2.Zero
+                : new Vector2(Math.Clamp(toMouse.X, -AimShiftMaxX, AimShiftMaxX),
+                    Math.Clamp(toMouse.Y, -AimShiftMaxY, AimShiftMaxY));
+
+            currentRotation += (target - currentRotation) * smooth;
+            currentShift += (targetShift - currentShift) * smooth;
+            _arms[i] = (pivot, arm, slot, kickTarget, newKickSeconds, currentRotation, currentShift, flash);
+
+            pivot.Position = rest + recoil + currentShift;
+            pivot.Rotation = currentRotation;
+
+            // Re-derive the flash offset each frame: CE adds child offsets
+            // unrotated, so the flash must be rotated about the pivot here.
+            if (flash != null && !flash.Destroyed)
+                flash.LocalPosition = RotatedOffset(RawTipOffset(i), currentRotation, slot.Mirror);
         }
 
         // OnAttach can run before the EntitySystem is wired up, leaving _arms empty;
@@ -160,8 +228,15 @@ public class MutantArmComponent : EntityComponent
 
     private void RebuildArms()
     {
-        foreach (var (arm, _, _, _) in _arms)
-            arm.Destroy();
+        foreach (var (pivot, arm, _, _, _, _, _, _) in _arms)
+        {
+            // Destroying the pivot destroys its arm child; destroy the arm
+            // explicitly too when it somehow outlives the pivot.
+            if (!pivot.Destroyed)
+                pivot.Destroy();
+            if (!arm.Destroyed)
+                arm.Destroy();
+        }
         _arms.Clear();
 
         var es = EntitySystem;
@@ -228,7 +303,10 @@ public class MutantArmComponent : EntityComponent
         _ => new Vector2(-1, 0),
     };
 
-    private static Vector2 TipOffset(int armIndex, ArmSlot slot)
+    /// <summary>Unrotated tip offset (tip + hand setback) in art space, before the
+    /// slot's mirror flip. <see cref="TipOffset"/> applies that flip; Update
+    /// rotates the raw vector about the pivot for the current rotation.</summary>
+    private static Vector2 RawTipOffset(int armIndex)
     {
         Vector2 offset = armIndex switch
         {
@@ -245,11 +323,30 @@ public class MutantArmComponent : EntityComponent
             _ => new Vector2(210f, -120f),
         };
 
-        // Pull the flash back toward the hand so it sits behind the barrel;
-        // mirrored arms flip both the tip offset and the setback in X.
+        // Pull the flash back toward the hand so it sits behind the barrel.
         var hand = Vector2.Normalize(FlashSetbackDirection(armIndex));
         offset += hand * FlashSetbackPx;
+        return offset;
+    }
+
+    /// <summary>Unrotated tip offset as before: the raw art-space offset, X-flipped
+    /// for mirrored slots (used at spawn).</summary>
+    private static Vector2 TipOffset(int armIndex, ArmSlot slot)
+    {
+        var offset = RawTipOffset(armIndex);
         return slot.Mirror ? new Vector2(-offset.X, offset.Y) : offset;
+    }
+
+    /// <summary>World-space flash offset about the pivot: X-flip first if mirrored
+    /// (so the pre-flip art space maps to screen space), then rotate by the
+    /// pivot's current rotation. At rotation 0 this equals
+    /// <see cref="TipOffset"/> exactly.</summary>
+    private static Vector2 RotatedOffset(Vector2 raw, float rotation, bool mirrored)
+    {
+        var v = mirrored ? new Vector2(-raw.X, raw.Y) : raw;
+        float cos = MathF.Cos(rotation);
+        float sin = MathF.Sin(rotation);
+        return new Vector2(v.X * cos - v.Y * sin, v.X * sin + v.Y * cos);
     }
 
     private void HandleShot(object sender, CrosshairComponent.ShootEventArgs e)
@@ -261,10 +358,11 @@ public class MutantArmComponent : EntityComponent
         if (armIndex < 0 || armIndex >= _arms.Count)
             return;
 
-        // Fast-path: kick the arm and spawn the flash, then let Update re-derive
-        // the arm's position from its anchor + the remaining kick each frame.
-        var (arm, slot, _, _) = _arms[armIndex];
-        if (arm.Destroyed)
+        // Fast-path: kick the pivot and spawn the flash, then let Update
+        // re-derive the pivot's position from its anchor + the remaining kick
+        // (+ aim shift) each frame.
+        var (pivot, arm, slot, _, _, currentRotation, currentShift, flash) = _arms[armIndex];
+        if (pivot.Destroyed || arm.Destroyed)
             return;
 
         var rect = new Rectangle(0, 0, ScreenWidth, ScreenHeight);
@@ -272,21 +370,36 @@ public class MutantArmComponent : EntityComponent
         var direction = KickDirections[armIndex];
         if (slot.Mirror)
             direction = new Vector2(-direction.X, direction.Y);
-        _arms[armIndex] = (arm, slot, rest + direction * RecoilDistance, KickDecaySeconds);
+        _arms[armIndex] = (pivot, arm, slot, rest + direction * RecoilDistance, KickDecaySeconds,
+            currentRotation, currentShift, flash);
 
-        // Muzzle flash behind the barrel: the flash is a child of the arm at the
-        // tip offset, so it follows the kick automatically. Restart its clip and
-        // restore full alpha; it hides itself again when the clip completes.
-        foreach (var child in arm.Children)
+        // Muzzle flash behind the barrel: the flash is a child of the arm at
+        // the (pivot-rotated) tip offset, so it follows kick and aim. Restart
+        // its clip and restore full alpha; it hides itself again when the clip
+        // completes. Prefer the cached flash; fall back to the Children scan
+        // if the cache is stale.
+        Entity flashEntity = flash != null && !flash.Destroyed ? flash : null;
+        if (flashEntity == null)
         {
-            var animator = child.GetComponent<AnimatorComponent>();
+            foreach (var child in arm.Children)
+            {
+                if (child.GetComponent<AnimatorComponent>()?.HasState("Pop") == true)
+                {
+                    flashEntity = child;
+                    break;
+                }
+            }
+        }
+
+        if (flashEntity != null)
+        {
+            var animator = flashEntity.GetComponent<AnimatorComponent>();
             if (animator != null && animator.HasState("Pop"))
             {
                 animator.Play("Pop");
-                var sprite = child.GetComponent<SpriteComponent>();
+                var sprite = flashEntity.GetComponent<SpriteComponent>();
                 if (sprite != null)
                     sprite.Color = Color.White;
-                break;
             }
         }
     }
@@ -308,7 +421,14 @@ public class MutantArmComponent : EntityComponent
 
     private void SpawnAnchoredArm(EntitySystem es, ArmSlot slot, Sprite armSprite)
     {
+        // Root pivot owns Position/Rotation; the arm child sits at LocalPosition
+        // Zero so the pivot's rotation aims the sprite around the shoulder
+        // without moving the anchor. The flash remains a child of the ARM, so
+        // it still inherits the pivot (and kick) via the arm.
+        var pivot = es.CreateEntity<GameObjectEntity>();
         var arm = es.CreateEntity<GameObjectEntity>();
+        pivot.AddChild(arm);
+        arm.LocalPosition = Vector2.Zero;
 
         arm.AddComponent(new SpriteComponent(armSprite));
         if (slot.Mirror)
@@ -319,14 +439,15 @@ public class MutantArmComponent : EntityComponent
         arm.RegisterForInstancedRendering(armSprite);
         arm.SetZLayer(ArmZLayer);
 
-        AttachMuzzleFlash(es, arm, slot);
+        var flash = AttachMuzzleFlash(es, arm, slot);
 
-        _arms.Add((arm, slot, Vector2.Zero, 0f));
+        _arms.Add((pivot, arm, slot, Vector2.Zero, 0f, 0f, Vector2.Zero, flash));
     }
 
-    // Persistent muzzle flash, parented to the arm so it inherits the recoil.
-    // Hidden until the first shot; HandleShot restarts its clip.
-    private void AttachMuzzleFlash(EntitySystem es, Entity arm, ArmSlot slot)
+    // Persistent muzzle flash, parented to the arm so it inherits the pivot
+    // (and recoil). Hidden until the first shot; HandleShot restarts its clip.
+    // Returns the flash entity so Update can cache its reference.
+    private Entity AttachMuzzleFlash(EntitySystem es, Entity arm, ArmSlot slot)
     {
         if (_muzzleFlashSprite == null)
             _muzzleFlashSprite = AssetManager.LoadAsset<Sprite>("Sprites/muzzle_flash_sprite.xml");
@@ -358,6 +479,8 @@ public class MutantArmComponent : EntityComponent
                     sprite.Color = Color.Transparent;
             };
         }
+
+        return flash;
     }
 
     public override void OnDetach()
@@ -370,8 +493,13 @@ public class MutantArmComponent : EntityComponent
                 crosshair.OnShoot -= HandleShot;
         }
 
-        foreach (var (arm, _, _, _) in _arms)
-            arm.Destroy();
+        foreach (var (pivot, arm, _, _, _, _, _, _) in _arms)
+        {
+            if (!pivot.Destroyed)
+                pivot.Destroy();
+            if (!arm.Destroyed)
+                arm.Destroy();
+        }
         _arms.Clear();
 
         if (_baseArmSprite != null)
