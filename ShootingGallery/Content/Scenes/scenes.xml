@@ -17,6 +17,7 @@
         <Scene Name="Scenes/game_scene.xml" />
         <Scene Name="Scenes/game_over.xml" />
         <Scene Name="Scenes/dev_target_break.xml" />
+        <Scene Name="Scenes/dev_particles.xml" />
     </GameScenes>
     <LoadingScenes>
         <LoadingScene Name="Scenes/loading.xml" Default="true" />

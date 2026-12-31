@@ -1,0 +1,18 @@
+<!-- Particle shatter effect: one ParticleSystemComponent bursting the
+     Particles/target_shatter.xml effect at the owner's position on attach,
+     then self-destructing when every shard is gone. Spawned by the dev
+     particle scene (Content/Scenes/dev_particles.xml) on click. -->
+<Prefab Type="GameObjectEntity" Rotation="0" Sort="20" Active="true">
+    <Tags>
+        <Tag Name="Effect" />
+    </Tags>
+    <Components>
+        <Component Type="CoreEssentials.GameSystems.EntitySystems.EntityOOPSystem.Components.BuiltIn.ParticleSystemComponent">
+            <Properties>
+                <Property Name="EffectAsset" Value="Particles/target_shatter.xml" />
+                <!-- AutoEmitOnAttach, SelfDestructWhenDone, ZLayer, BurstCount
+                     (-1 = effect default) all keep their component defaults. -->
+            </Properties>
+        </Component>
+    </Components>
+</Prefab>

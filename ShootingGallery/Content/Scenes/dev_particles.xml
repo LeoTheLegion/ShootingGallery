@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Dev-only scene: click anywhere to burst the TargetShatter particle effect
+  at the cursor. Used to verify the Unity-style ParticleSystemComponent in
+  isolation, independent of the game flow. Registered in Scenes/scenes.xml
+  but not the boot scene; GameBoot is temporarily pointed at it for
+  verification runs only.
+-->
+<Scene>
+  <GameSystems>
+    <System Type="EntitySystem">
+      <Prefabs>
+        <Prefab Name="TargetShatter" Asset="Prefabs/TargetShatter.xml" />
+      </Prefabs>
+      <Entities>
+        <EntityDefinition Type="GameObjectEntity" Id="background">
+          <Position X="640" Y="360" />
+          <Components>
+            <!-- No CanvasComponent: a screen-space canvas is drawn in the GUI pass
+                 AFTER the world pass and would cover everything world-space. -->
+            <Component Type="SpriteComponent">
+              <Properties>
+                <Property Name="SpriteAsset" Value="Sprites/background_sprite.xml" />
+                <Property Name="Origin" Value="0.5,0.5" />
+              </Properties>
+            </Component>
+          </Components>
+        </EntityDefinition>
+
+        <EntityDefinition Type="GameObjectEntity" Id="hint">
+          <Position X="640" Y="660" />
+          <Components>
+            <Component Type="LabelComponent">
+              <Properties>
+                <Property Name="Text" Value="Click anywhere to burst particles" />
+                <Property Name="TextColor" Value="255,255,255" />
+                <Property Name="HorizontalAlignment" Value="Center" />
+                <Property Name="VerticalAlignment" Value="Center" />
+              </Properties>
+            </Component>
+          </Components>
+        </EntityDefinition>
+
+        <EntityDefinition Type="GameObjectEntity" Id="devClicker">
+          <Position X="0" Y="0" />
+          <Components>
+            <Component Type="MouseClickComponent" />
+            <Component Type="TargetBreakDevComponent">
+              <Properties>
+                <Property Name="PrefabName" Value="TargetShatter" />
+              </Properties>
+            </Component>
+          </Components>
+        </EntityDefinition>
+      </Entities>
+    </System>
+  </GameSystems>
+</Scene>

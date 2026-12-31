@@ -1,54 +1,36 @@
 """Pack the bullseye-break GIF into a 3x3 spritesheet PNG for CoreEssentials.
 
-Source: "Animated Bullseye Target Breaking Apart.gif" (512x341, 9 frames).
-The GIF background is a near-neutral radial gradient: bright (255) at the
-centre, darkening toward the corners (as low as ~(186,182,177)). The target
-itself is strongly saturated / textured (gold, black rings, red, brown), so
-every near-neutral pixel belongs to the backdrop. Each frame is flood-filled
-from its borders and flood pixels with low channel spread become transparent,
-so the sheet keys out cleanly against the game background without leaving a
-rectangular slab. Frames are composited on opaque white first (palette
-frames may carry disposal quirks). Output:
-Content/Sprites/target_break_sheet.png (1536x1023), rows in frame order.
+Source: "Animated Bullseye Target Breakup.gif" (512x350, 9 frames, 90 ms).
+The GIF carries real transparency, so frames are composited onto transparent
+black and pasted as-is — no keying. If a future opaque variant shows up, the
+packer falls back to the old near-neutral flood-fill keying.
+
+Sheet rows are in frame order. Output:
+Content/Sprites/target_break_sheet.png (1536x1050), 3x3 frames of 512x350.
 """
 from collections import deque
+from math import ceil, sqrt
 from pathlib import Path
 
 from PIL import Image
 
-SOURCE = Path(r"c:\Users\HalEl\Downloads\Animated Bullseye Target Breaking Apart.gif")
+SOURCE = Path(r"c:\Users\HalEl\Downloads\Animated Bullseye Target Breakup.gif")
 OUTPUT = Path(r"C:\repo\ShootingGallery\ShootingGallery\Content\Sprites\target_break_sheet.png")
-COLUMNS, ROWS = 3, 3
-# Near-neutral backdrop threshold (channel spread). Target-art pixels (gold,
-# cream, red, brown, black rings) all exceed it. Dark ring outlines also
-# exceed it and are enclosed by the target, not border-connected, so they
-# survive regardless.
+# Near-neutral backdrop threshold (channel spread) for the opaque fallback only.
 NEUTRAL_SPREAD = 12
-# Any pixel this bright and near-neutral is backdrop even if a crack in the
-# outline isolates it from the border flood.
 BRIGHTNESS = 238
 
 
 def load_frame(anim: Image.Image, index: int) -> Image.Image:
-    """Return frame `index` composited over opaque white (RGBA)."""
+    """Return frame `index` as RGBA, composited onto transparent black."""
     anim.seek(index)
-    frame = anim.convert("RGBA")
-    canvas = Image.new("RGBA", frame.size, (255, 255, 255, 255))
-    canvas.alpha_composite(frame)
-    return canvas
+    return anim.convert("RGBA")
 
 
 def key_background(frame: Image.Image) -> Image.Image:
-    """Flood-fill from the borders; make near-neutral flood pixels transparent.
-
-    The fill spreads only through near-neutral pixels (max channel spread
-    <= NEUTRAL_SPREAD), which covers the radial-gradient backdrop from its
-    bright centre to its dark corners, while the target's saturated/textured
-    art blocks the fill. Afterwards, any remaining bright near-neutral pixel
-    is also keyed so isolated backdrop pockets survive no cracks in the
-    outline. Dark ring outlines are spread > NEUTRAL_SPREAD or enclosed by
-    saturated art, so they stay.
-    """
+    """Fallback for opaque GIFs: flood-fill from the borders and key
+    near-neutral flood pixels transparent, then key any remaining bright
+    near-neutral pixel. Saturated/textured target art blocks the fill."""
     w, h = frame.size
     px = frame.load()
     visited = bytearray(w * h)
@@ -86,16 +68,25 @@ def key_background(frame: Image.Image) -> Image.Image:
 
 def main() -> None:
     anim = Image.open(SOURCE)
-    if anim.n_frames != COLUMNS * ROWS:
-        raise SystemExit(f"expected {COLUMNS * ROWS} frames, got {anim.n_frames}")
     fw, fh = anim.size
-    sheet = Image.new("RGBA", (fw * COLUMNS, fh * ROWS), (0, 0, 0, 0))
-    for i in range(COLUMNS * ROWS):
-        cell = key_background(load_frame(anim, i))
-        sheet.paste(cell, ((i % COLUMNS) * fw, (i // COLUMNS) * fh), cell)
+    columns = ceil(sqrt(anim.n_frames))
+    rows = ceil(anim.n_frames / columns)
+
+    frames = [load_frame(anim, i) for i in range(anim.n_frames)]
+    transparent_fraction = sum(
+        1 for f in frames for a in f.getdata() if a[3] == 0
+    ) / (len(frames) * fw * fh)
+    if transparent_fraction < 0.05:
+        print(f"no native alpha ({transparent_fraction:.1%}); falling back to near-neutral keying")
+        frames = [key_background(f) for f in frames]
+
+    sheet = Image.new("RGBA", (fw * columns, fh * rows), (0, 0, 0, 0))
+    for i, cell in enumerate(frames):
+        sheet.paste(cell, ((i % columns) * fw, (i // columns) * fh), cell)
+
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(OUTPUT)
-    print(f"wrote {OUTPUT} ({sheet.size[0]}x{sheet.size[1]}, {COLUMNS}x{ROWS} frames of {fw}x{fh})")
+    print(f"wrote {OUTPUT} ({sheet.size[0]}x{sheet.size[1]}, {columns}x{rows} frames of {fw}x{fh})")
 
 
 if __name__ == "__main__":

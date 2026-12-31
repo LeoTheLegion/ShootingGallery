@@ -329,6 +329,9 @@
 #begin Scenes/dev_target_break.xml
 /copy:Scenes/dev_target_break.xml
 
+#begin Scenes/dev_particles.xml
+/copy:Scenes/dev_particles.xml
+
 #begin Scenes/game_over.xml
 /copy:Scenes/game_over.xml
 
@@ -349,6 +352,22 @@
 
 #begin Prefabs/target_break.xml
 /copy:Prefabs/target_break.xml
+
+#begin Prefabs/TargetShatter.xml
+/copy:Prefabs/TargetShatter.xml
+
+#begin Particles/shard.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/processorParam:GenerateMipmaps=False
+/processorParam:PremultiplyAlpha=True
+/processorParam:ResizeToPowerOfTwo=False
+/processorParam:MakeSquare=False
+/processorParam:TextureFormat=Color
+/build:Particles/shard.png
+
+#begin Particles/target_shatter.xml
+/copy:Particles/target_shatter.xml
 
 #begin Prefabs/bomb_effect.xml
 /copy:Prefabs/bomb_effect.xml

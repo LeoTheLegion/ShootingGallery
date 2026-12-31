@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Particle effect: shattering shards from a destroyed target's bullseye.
+  Burst of white-hot shards that arc out in every direction, fall under
+  gravity, and shrink/fade through an orange fade. Game units throughout:
+  speeds are game units/second, sizes are game units, so one 32px shard
+  texture serves every scale. Consumed by Prefabs/TargetShatter.xml.
+-->
+<ParticleEffectData xmlns="https://schemas.coreessentials.monogame/2025/particleeffect">
+  <Texture>Particles/shard</Texture>
+  <MaxParticles>64</MaxParticles>
+  <BurstCount>26</BurstCount>
+  <LifetimeMin>0.7</LifetimeMin>
+  <LifetimeMax>1.2</LifetimeMax>
+  <SpeedMin>120</SpeedMin>
+  <SpeedMax>280</SpeedMax>
+  <SpreadDegrees>360</SpreadDegrees>
+  <DirectionDegrees>0</DirectionDegrees>
+  <Gravity>420</Gravity>
+  <Drag>1.2</Drag>
+  <StartSize>20</StartSize>
+  <EndSize>2</EndSize>
+  <StartColor>255,240,200</StartColor>
+  <MidColor>240,120,40,200</MidColor>
+  <EndColor>120,40,20,160</EndColor>
+</ParticleEffectData>
