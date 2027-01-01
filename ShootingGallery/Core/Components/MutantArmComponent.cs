@@ -162,9 +162,9 @@ public class MutantArmComponent : EntityComponent
     private const float ShadePerRadian = 0.5f;
     private const float ShadeQuantizeStep = 0.05f;
     // Depth turn (Effects/ArmTilt): Foreshorten = currentRotation * this factor, and the
-    // shader narrows by cos(Foreshorten); 1.8x puts the base arm's 28deg clamp at ~50deg
-    // yaw, i.e. ~36% narrower at the edge-most aim (cos is even, so both signs narrow).
-    private const float ForeshortenPerRadian = 1.8f;
+    // shader narrows by cos(Foreshorten); 1.2x puts the base arm's 28deg clamp at ~34deg
+    // yaw, i.e. ~17% narrower at the edge-most aim (cos is even, so both signs narrow).
+    private const float ForeshortenPerRadian = 1.2f;
     private const float ForeshortenQuantizeStep = 0.02f;
 
     public override void Update(GameTime gameTime)
