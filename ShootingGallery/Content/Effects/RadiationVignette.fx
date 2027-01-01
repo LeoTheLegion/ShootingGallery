@@ -5,8 +5,9 @@
 // point: because it sits behind the targets in normal scene order, the targets OCCLUDE it pixel-wise —
 // a post pass would render on top of everything and tint the targets too. The vignette is a purely
 // procedural radial falloff from screen center; it samples no texture. Its edge is feathered and
-// gently warped by a low-frequency domain warp driven by `Time`, so the border flows and ripples
-// like liquid gas rather than sitting as a static frame. The shader scales the shape by `Intensity`
+// warped by slow two-channel value noise driven by `Time`, plus a single traveling radial wave, so the
+// border flows and ripples like liquid gas rather than sitting as a static frame. The shader scales
+// the shape by `Intensity`
 // (0..1) which ScreenFxComponent drives from the current radiation level via the overlay's
 // ShaderComponent.
 float4x4 Projection;
@@ -40,28 +41,49 @@ VSOutput MainVS(VSInput input)
     return output;
 }
 
+// Smooth 2D value noise returning two independent channels: hash of the integer
+// lattice cells, smoothstep-interpolated. The hash is frac(dot(cell, K) * C) —
+// arithmetic only, no sin(). In ps_2_0 each sin() expands to a large polynomial
+// (the sin()-hash version compiled to 120 arithmetic slots, over the 64 limit), so
+// noise must stay trig-free; the traveling wave in MainPS is the only sin(). Both
+// channels share one floor/fract/interpolation, and each hashes the shared dot
+// product once with neighbour offsets folded into precomputed constants
+// (frac(s*C + offset*C) == frac(frac(s*C) + frac(offset*C))). No loops, no textures.
+float2 ValueNoise(float2 p)
+{
+    float2 ip = floor(p);
+    float2 f = p - ip;
+    float2 u = f * f * (3.0 - 2.0 * f);
+    float2 base = frac(float2(dot(ip, float2(127.1, 311.7)), dot(ip, float2(269.5, 183.3))) * 43758.5453123);
+    float4 h0 = frac(base.x + float4(0.0, 0.1091933297, 0.5738439094, 0.6830372401));
+    float4 h1 = frac(base.y + float4(0.0, 0.9616648499, 0.3557445901, 0.3174094409));
+    return float2(
+        lerp(lerp(h0.x, h0.y, u.x), lerp(h0.z, h0.w, u.x), u.y),
+        lerp(lerp(h1.x, h1.y, u.x), lerp(h1.z, h1.w, u.x), u.y));
+}
+
 float4 MainPS(VSOutput input) : COLOR
 {
     // Distance from screen center in UV space (center is 0.5, 0.5). Normalized so the straight-edge
     // midpoint is ~1.0 and the corners reach ~1.41.
     float2 centered = (input.UV - 0.5) * 2.0;
 
-    // Liquid domain warp: displace the centered UV before measuring distance, so the feathered
-    // edge flows and ripples like a surface rather than breathing as concentric rings. Three
-    // slow, low-amplitude sine/cosine terms at different directions and frequencies (<= 2.2
-    // cycles across the frame, drift <= 0.29/s) displace both axes; each trig result is reused
-    // for both axes to stay inside the ps_2_0 64-instruction limit.
-    float w1 = sin(dot(centered, float2(1.6, 0.9)) + Time * 0.22);
-    float w2 = cos(dot(centered, float2(-1.1, 1.4)) - Time * 0.15);
-    float w3 = sin(dot(centered, float2(2.2, -1.7)) - Time * 0.29);
-    float2 warp = float2(0.055, 0.040) * w1
-                + float2(-0.045, 0.055) * w2
-                + float2(0.025, -0.025) * w3;
+    // Liquid domain warp: two independent noise channels (one shared lattice, two
+    // hashes — the cheapest way to afford two warp axes in 64 slots) displace both
+    // axes before measuring distance, so the feathered edge flows and ripples like a
+    // surface rather than breathing as concentric rings.
+    float2 warp = (ValueNoise(input.UV * 4.5 + Time * float2(0.05, 0.03)) - 0.5) * 0.12;
     float dist = length(centered + warp);
 
+    // One slow traveling radial wave on top of the noise warp: ripples the edge outward
+    // and inward at ~0.13 Hz. No fade is needed — below the shape's smoothstep band the
+    // alpha is zero regardless of the wave, so the inner field is unaffected. Amplitude
+    // kept low so the smoothstep feather stays smooth (no hard banding).
+    float wave = sin(dist * 6.0 - Time * 0.8) * 0.03;
+
     // Radial falloff: faint near mid-frame, full toward the corners and outer edge. The wide
-    // smoothstep band feather-softens the warped edge.
-    float shape = smoothstep(0.72, 1.12, dist);
+    // smoothstep band feather-softens the warped, rippling edge.
+    float shape = smoothstep(0.72, 1.12, dist + wave);
 
     // Scale by the radiation intensity — ScreenFxComponent eases this up/down — and keep
     // the whole effect slightly transparent so the backdrop still shows through.
