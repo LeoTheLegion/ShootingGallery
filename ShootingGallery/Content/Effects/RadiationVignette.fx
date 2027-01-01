@@ -3,12 +3,12 @@
 // It is drawn by a full-screen SpriteComponent (radiationOverlay, 1280x720) at ZLayer -2 — above the
 // backdrop (-3), below the radioactive halos (-1) and every target (0). That placement is the whole
 // point: because it sits behind the targets in normal scene order, the targets OCCLUDE it pixel-wise —
-// a post pass would render on top of everything and tint the targets too. The vignette shape comes
-// from the carrier art (radiation_overlay.png): its alpha is ~0 over the central field and rises to 1
-// at the edges (the "black blob" in the art is transparent, not black), so the shader multiplies the
-// sampled texture alpha by a slow radial wave and by `Intensity` (0..1) which ScreenFxComponent
-// drives from the current radiation level via the overlay's ShaderComponent. The wave breathes the
-// border in and out with `Time` so the radiation reads as living gas rather than a static frame.
+// a post pass would render on top of everything and tint the targets too. The vignette shape is a
+// radial falloff from screen center; the carrier art (radiation_overlay.png) is only a soft modulator
+// for its rad symbols and smoke. The shader scales the shape by a slow radial wave and by `Intensity`
+// (0..1) which ScreenFxComponent drives from the current radiation level via the overlay's
+// ShaderComponent. The wave breathes the border in and out with `Time` so the radiation reads as living
+// gas rather than a static frame.
 float4x4 Projection;
 
 // 0 = no vignette, 1 = full. Driven by ScreenFxComponent from the director's radiation state.
@@ -50,11 +50,9 @@ float4 MainPS(VSOutput input) : COLOR
 
     float4 src = tex2D(VignetteTex, input.UV);
 
-    // The carrier art is the vignette shape: alpha ~0 over the central field, rising to 1 at the
-    // edges (the dark blob in the art is transparent). Confine to the outer frame anyway, so any
-    // semi-transparent smudge in the field never leaks green over the targets.
-    float edgeGuard = smoothstep(0.75, 1.0, dist);
-    float shape = src.a * edgeGuard;
+    // Radial falloff: faint near mid-frame, full toward the corners and outer edge. The carrier
+    // art (binary-ish alpha) only soft-modulates the shape, so its hard step no longer sets the edge.
+    float shape = smoothstep(0.7, 1.05, dist) * lerp(1.0, src.a, 0.35);
 
     // Slow radial wave: rings of stronger/weaker green travel outward from the center, so
     // the border breathes instead of sitting as a static frame. 0.65..1.0 keeps the wave

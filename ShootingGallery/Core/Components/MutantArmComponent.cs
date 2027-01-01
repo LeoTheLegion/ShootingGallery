@@ -139,12 +139,12 @@ public class MutantArmComponent : EntityComponent
     // same exponential factor as the kick, so mouse-at-rest (rotation 0, shift zero)
     // is the exact preserved baseline.
     private const float AimDeadZoneRadians = 3f * (MathF.PI / 180f);
-    private const float BaseAimMaxRadians = 20f * (MathF.PI / 180f);
-    private const float SideAimMaxRadians = 12f * (MathF.PI / 180f);
+    private const float BaseAimMaxRadians = 28f * (MathF.PI / 180f);
+    private const float SideAimMaxRadians = 16f * (MathF.PI / 180f);
     // Horizontal mouse distance (px) from the barrel tip that reaches the arm's
     // full aim range; every arm shares the gain, so its smaller side clamp
     // simply saturates sooner.
-    private const float AimGainPx = 550f;
+    private const float AimGainPx = 220f;
     private const float AimShiftMaxX = 10f;
     private const float AimShiftMaxY = 8f;
     private const float AimSmoothRate = 10f;
@@ -154,8 +154,8 @@ public class MutantArmComponent : EntityComponent
     // pulled the aim, and 0 at rest — the flat sprite at rotation/shift zero.
     // Values are quantized before SetFloat so nearby aim angles batch into one
     // render run instead of splitting per unique float. The shear is expressed
-    // in logical screen pixels (see ArmTilt.fx): the ±20deg base and ±12deg
-    // side clamps map to ±18px / ±10.8px via this scale.
+    // in logical screen pixels (see ArmTilt.fx): the ±28deg base and ±16deg
+    // side clamps map to ±25.2px / ±14.4px via this scale.
     private const float TiltPxPerRadian = 51.6f;
     private const float TiltQuantizePx = 4f;
     private const float ShadePerRadian = 0.5f;
