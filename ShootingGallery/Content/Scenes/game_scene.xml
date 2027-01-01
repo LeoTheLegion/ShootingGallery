@@ -24,7 +24,7 @@
       <Entities>
   <!-- Full-screen backdrop: plain SpriteComponent. Each back-layer gets its OWN integer ZLayer so
        their relative draw order is deterministic (layer-based) rather than dependent on CE's per-frame
-       non-stable SortEntities() + Dictionary iteration order. Stack: background(-3) < radiation overlay(-2)
+       non-stable SortEntities() + Dictionary iteration order. Stack: background(-3) < black vignette + radiation overlay(-2)
        < radioactive halos(-1, see target_radioactive.xml) < targets(0). Sharing a ZLayer between two
        DIFFERENT textures (e.g. the overlay and the halos both at -1) let their relative order flip frame
        to frame as the entity set changed -> visible shimmer while the vignette ramped after a kill. -->
@@ -43,7 +43,29 @@
   <!-- Background music is the persist entity declared in start_menu.xml, carried into this scene as the
        SAME live instance; MusicComponent glides it to gameplay (normal) pitch automatically on entry. -->
 
-  <!-- Full-screen radiation vignette: a SCENE ENTITY at its OWN ZLayer -2 (above the backdrop at -3,
+  <!-- Always-on black vignette, fixed Strength, independent of radiation. Declare before
+       radiationOverlay and share its carrier texture: same ZLayer -2 + texture puts both in one
+       render group, so registration order draws black first. Do not give it its own texture. -->
+  <EntityDefinition Type="GameObjectEntity" Id="blackVignette" ZLayer="-2">
+    <Position X="640" Y="360" />
+    <Components>
+      <Component Type="SpriteComponent">
+        <Properties>
+          <Property Name="SpriteAsset" Value="Sprites/black_vignette_sprite.xml" />
+          <Property Name="Origin" Value="0.5,0.5" />
+        </Properties>
+      </Component>
+      <Component Type="ShaderComponent">
+        <Properties>
+          <Property Name="EffectAsset" Value="Effects/BlackVignette" />
+        </Properties>
+        <!-- Fixed, always-on strength (peak edge opacity); no component ever changes it. -->
+        <EffectParameter Name="Strength" Value="0.75" />
+      </Component>
+    </Components>
+  </EntityDefinition>
+
+  <!-- Full-screen radiation vignette: a SCENE ENTITY at ZLayer -2 (above the backdrop at -3,
        BELOW the radioactive halos at -1, and behind every target at ZLayer 0). Because it sits behind
        the targets in normal scene order they occlude it pixel-wise — the green only shows through empty
        space and never tints the targets. It must NOT share a layer with the halo children (target_radioactive.xml,
