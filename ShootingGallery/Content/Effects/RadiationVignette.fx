@@ -93,7 +93,7 @@ float2 ValueNoise(float2 p)
     float qy = Quintic(f.y);
     float base = frac((ip.x * 127.1 + ip.y * 311.7) * 43758.5453123);
     float4 h0 = frac(base + float4(0.0, 0.1091933297, 0.5738439094, 0.6830372401));
-    float4 h1 = frac(base + float4(0.5, 0.4616648499, 0.8557445901, 0.8174094409));
+    float4 h1 = frac(base + float4(0.5, 0.6091933297, 0.0738439094, 0.1830372401));
     float4 xInterp = lerp(float4(h0.x, h1.x, h0.z, h1.z),
                           float4(h0.y, h1.y, h0.w, h1.w), qx);
     float2 noise = float2(lerp(xInterp.x, xInterp.z, qy),
