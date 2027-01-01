@@ -1,0 +1,26 @@
+<!-- Muzzle-flash template: Sprite + AnimatorComponent
+     (Animations/muzzle_flash_controller.xml / AnimationClipData).
+     Parented to a gun arm by MutantArmComponent (one persistent child per arm) so it
+     follows the arm's recoil; MutantArmComponent plays the clip on every shot and
+     hides it again on ClipCompleted. No EffectComponent: this is a persistent child,
+     not a one-shot effect, and EffectComponent's DestroyAfter lifetime would kill
+     it. The ZLayer (just below the arm sprites) is set by MutantArmComponent. -->
+<Prefab Type="GameObjectEntity" Rotation="0" Sort="22" Active="true">
+    <Tags>
+        <Tag Name="Effect" />
+    </Tags>
+    <Components>
+        <Component Type="SpriteComponent">
+            <Properties>
+                <Property Name="SpriteAsset" Value="Sprites/muzzle_flash_sprite.xml" />
+                <Property Name="Origin" Value="0.5,0.5" />
+            </Properties>
+        </Component>
+        <Component Type="AnimatorComponent">
+            <Properties>
+                <Property Name="ControllerAsset" Value="Animations/muzzle_flash_controller.xml" />
+                <Property Name="PlayOnAttach" Value="false" />
+            </Properties>
+        </Component>
+    </Components>
+</Prefab>

@@ -5,12 +5,9 @@
        outward) used as the bomb detonation. Square footprint, centered origin; EffectComponent
        scales it up over its lifetime. -->
   <Source>Sprites/explosion_fireball</Source>
-  <Size>
-    <Width>90</Width>
-    <Height>90</Height>
-  </Size>
+  <PixelsPerUnit>2.844444</PixelsPerUnit>
   <Origin>
-    <X>45</X>
-    <Y>45</Y>
+    <X>128</X>
+    <Y>128</Y>
   </Origin>
 </SpriteData>

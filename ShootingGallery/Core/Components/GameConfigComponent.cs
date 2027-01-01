@@ -14,11 +14,29 @@ namespace ShootingGallery.Core;
 /// </summary>
 public class GameConfigComponent : EntityComponent
 {
+    /// <summary>
+    /// True once the scene loader has applied the XML &lt;Properties&gt; and fired OnAttach.
+    /// Consumers that snapshot config values (e.g. the round timer) must wait for this:
+    /// reading earlier latches the property defaults instead of the authored values.
+    /// </summary>
+    public bool PropertiesApplied { get; private set; }
+
+    public override void OnAttach()
+    {
+        PropertiesApplied = true;
+    }
+
     // ---- Game timing ----------------------------------------------------------
     public float RoundTime { get; set; } = 60f;                 // game length in seconds
     public float TimeMultiplierStart { get; set; } = 10f;       // starting score multiplier
     public float TimeMultiplierMin { get; set; } = 1f;          // minimum score multiplier
     public float TimeMultiplierDecay { get; set; } = 0.3f;      // multiplier decay per second
+
+    // ---- Determinism (testing) ------------------------------------------------
+    // When >= 0, the director seeds GameRandom with this value at round start, so the
+    // initial grid layout (and every later spawn/type roll) reproduces exactly run
+    // to run. -1 (default) keeps production play unseeded.
+    public int RandomSeed { get; set; } = -1;
 
     // ---- Target spawning ------------------------------------------------------
     public float TargetSpawnDelay { get; set; } = 0.25f;        // base spawn delay (seconds)
@@ -38,9 +56,14 @@ public class GameConfigComponent : EntityComponent
 
     // ---- Target size / grid ---------------------------------------------------
     public int TargetRadius { get; set; } = 45;                 // hit radius for targets
-    public int GridRows { get; set; } = 5;                      // rows in the target grid
+    public int GridRows { get; set; } = 4;                      // rows in the target grid
     public int GridCols { get; set; } = 5;                      // columns in the target grid
-    public float GridTopMargin { get; set; } = 120f;            // px reserved at top for the HUD band (targets spawn below it)
+    // Spawn area: the center rectangle targets may occupy, inset from the screen edges
+    // (px). Keeps targets off the side posts/barrels and the bottom counter.
+    public float SpawnAreaLeft { get; set; } = 230f;            // px inset from the left edge
+    public float SpawnAreaTop { get; set; } = 150f;             // px inset from the top edge (HUD band)
+    public float SpawnAreaRight { get; set; } = 230f;           // px inset from the right edge
+    public float SpawnAreaBottom { get; set; } = 170f;          // px inset from the bottom edge (counter)
 
     // ---- Scoring --------------------------------------------------------------
     public int ScoreRegularSmall { get; set; } = 5;
@@ -52,8 +75,8 @@ public class GameConfigComponent : EntityComponent
 
     // ---- Radiation ------------------------------------------------------------
     public float RadiationRegular { get; set; } = 1f;           // radiation from regular targets
-    public float RadiationRadioactive { get; set; } = 6f;       // radiation from radioactive targets (a kill is a real heat source)
-    public float RadiationDecayPerSecond { get; set; } = 3f;    // passive loss/sec — hot is a spike you must actively feed, not a plateau
+    public float RadiationRadioactive { get; set; } = 8f;       // radiation from radioactive targets (a kill is a real heat source)
+    public float RadiationDecayPerSecond { get; set; } = 1.2f;  // passive loss/sec — slow enough that a few radioactive kills actually build toward a mutation, but still decays if you stop feeding it
 
     // ---- Radioactive scoring / feel ------------------------------------------
     // Extra score multiplier applied to RADIOACTIVE targets only, scaled by current radiation fraction:

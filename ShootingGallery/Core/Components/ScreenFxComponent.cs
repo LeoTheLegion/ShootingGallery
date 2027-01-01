@@ -13,7 +13,8 @@ namespace ShootingGallery.Core;
 /// <list type="bullet">
 ///   <item><b>Radiation vignette</b> — a full-screen SCENE ENTITY (id "radiationOverlay") at ZLayer -2,
 ///     behind the targets, so they occlude it pixel-wise. This component eases its ShaderComponent's
-///     Intensity toward the current radiation level.</item>
+///     Intensity toward the current radiation level and advances its Time uniform (the vignette
+///     shader's wave phase).</item>
 ///   <item><b>Bomb kill-flash</b> — a full-screen POST PASS on the static <see cref="RenderPipeline"/>
 ///     that spikes on detonation and decays over the beat. It is registered on attach and removed on
 ///     detach so unloading the scene restores the pipeline's default no-op state.</item>
@@ -63,6 +64,7 @@ public class ScreenFxComponent : EntityComponent
     private float _radiationTarget;
     private float _vignetteIntensity;
     private float _flashIntensity;
+    private float _vignetteTime;
 
     public override void OnAttach()
     {
@@ -130,6 +132,11 @@ public class ScreenFxComponent : EntityComponent
                 Console.WriteLine($"[ScreenFxComponent] Radiation overlay entity '{RadiationOverlayId}' not found; vignette disabled.");
         }
         _radiationOverlayShader?.SetFloat("Intensity", _vignetteIntensity);
+
+        // Wave clock for the vignette's travelling rings; quantized to 50 ms steps
+        // so the shader signature only changes a few times per second.
+        _vignetteTime += dt;
+        _radiationOverlayShader?.SetFloat("Time", MathF.Round(_vignetteTime * 20f) / 20f);
     }
 
     /// <summary>

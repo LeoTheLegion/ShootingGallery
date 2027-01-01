@@ -7,20 +7,26 @@ namespace ShootingGallery.Core
 {
     /// <summary>
     /// A short-lived world-space visual effect (hit flash, bomb detonation). The entity is a plain
-    /// GameObjectEntity declared in an effect template (Content/Prefabs/*_effect.xml) carrying a single
-    /// SpriteComponent; this component drives it: scale eases from StartScale to EndScale while the
-    /// alpha fades to zero over Duration, then the entity destroys itself.
+    /// GameObjectEntity declared in an effect template (Content/Prefabs/*_effect.xml) carrying a
+    /// SpriteComponent and an AnimatorComponent; this component fades the alpha to zero
+    /// over Duration, then the entity destroys itself. Scale (and any other transform motion) is
+    /// driven by the prefab's AnimatorController / AnimationClipData assets, not by this component.
     ///
-    /// Spawn sites instantiate the prefab and poke StartScale/EndScale/Tint/Duration before the first
-    /// Update (the deferred setup in EnsureInitialized always sees them), exactly like the popup pattern.
+    /// Spawn sites instantiate the prefab and poke Tint/Duration before the first Update (the
+    /// deferred setup in EnsureInitialized always sees them), exactly like the popup pattern.
     /// </summary>
     public class EffectComponent : EntityComponent
     {
         // Per-effect values (poked by each spawn site right after InstantiatePrefab, before first Update).
-        public float StartScale { get; set; } = 0.5f;
-        public float EndScale { get; set; } = 1.4f;
         public Color Tint { get; set; } = Color.White;
         public float Duration { get; set; } = 0.3f;
+
+        /// <summary>
+        /// Fraction of <see cref="Duration"/> at which the fade to transparent begins
+        /// (0–1). The default 0 fades from the start; 1 disables fading entirely —
+        /// the effect plays at full opacity and is simply removed when it ends.
+        /// </summary>
+        public float FadeStart { get; set; }
 
         private SpriteComponent _sprite;
         private float _elapsed;
@@ -35,13 +41,12 @@ namespace ShootingGallery.Core
             _elapsed += (float)gameTime.ElapsedGameTime.TotalSeconds;
 
             float t = Duration <= 0f ? 1f : Math.Clamp(_elapsed / Duration, 0f, 1f);
-            // Ease-out: fast at the start of the burst, settling as it fades.
-            float eased = 1f - (float)Math.Pow(1f - t, 2f);
-
-            float scale = StartScale + (EndScale - StartScale) * eased;
-            Owner.Scale = new Vector2(scale);
-
-            byte alpha = (byte)Math.Round(Math.Clamp(1f - eased, 0f, 1f) * 255f);
+            float fadeStart = Math.Clamp(FadeStart, 0f, 1f);
+            // Hold full opacity until FadeStart, then ease-out: fast at the start of the
+            // fade, settling as it disappears. FadeStart 1 never fades.
+            float ft = fadeStart >= 1f || t <= fadeStart ? 0f
+                : Math.Clamp((t - fadeStart) / (1f - fadeStart), 0f, 1f);
+            byte alpha = (byte)Math.Round((float)Math.Pow(1f - ft, 2f) * 255f);
             _sprite.Color = new Color(Tint.R, Tint.G, Tint.B, alpha);
         }
 
@@ -67,7 +72,6 @@ namespace ShootingGallery.Core
             Owner.RegisterForInstancedRendering(_sprite.Sprite);
             Owner.SetZLayer(20);
 
-            Owner.Scale = new Vector2(StartScale);
             _sprite.Color = Tint;
 
             // Entity system owns the lifetime (mirrors FloatingPopUpComponent).

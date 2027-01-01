@@ -3,12 +3,9 @@
   <SourceType>texture2d</SourceType>
   <!-- Kenney Particle Pack (CC0), star_03.png: a soft impact ring used as the hit flash. -->
   <Source>Sprites/hit_ring</Source>
-  <Size>
-    <Width>90</Width>
-    <Height>90</Height>
-  </Size>
+  <PixelsPerUnit>1.422222</PixelsPerUnit>
   <Origin>
-    <X>45</X>
-    <Y>45</Y>
+    <X>64</X>
+    <Y>64</Y>
   </Origin>
 </SpriteData>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<SpriteData xmlns="https://schemas.coreessentials.monogame/2025/sprite">
+  <SourceType>texture2d</SourceType>
+  <Source>Sprites/mutant_arm</Source>
+  <!-- First-person mutated arm HUD sprite (AI-generated, see docs/art-asset-prompts.md).
+       Art is authored reaching in from the LEFT edge; right-side slots mirror it via
+       a negative X scale. Origin sits at the left edge, vertically centered, so the
+       AnchorComponent can pin the shoulder exactly on the screen edge. -->
+  <PixelsPerUnit>1</PixelsPerUnit>
+  <Origin>
+    <X>0</X>
+    <Y>256</Y>
+  </Origin>
+</SpriteData>

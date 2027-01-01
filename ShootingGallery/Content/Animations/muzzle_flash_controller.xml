@@ -1,0 +1,10 @@
+<!-- Muzzle-flash controller: single default, non-looping "Pop" state. -->
+<AnimatorControllerData xmlns="https://schemas.coreessentials.monogame/2025/animatorcontroller">
+  <State>
+    <Name>Pop</Name>
+    <Clip>Animations/muzzle_flash_clip.xml</Clip>
+    <Looping>false</Looping>
+    <Speed>1</Speed>
+    <IsDefault>true</IsDefault>
+  </State>
+</AnimatorControllerData>

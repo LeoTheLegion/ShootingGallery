@@ -1,5 +1,7 @@
 <!-- Bomb-detonation template: plain GameObjectEntity + Sprite/Effect components. Spawned at the bomb's
-     position when it is hit; EffectComponent drives the big fireball scale-up + fade, then destroys. -->
+     position when it is hit; AnimatorComponent drives the big fireball scale-up
+     (Animations/bomb_fireball_controller.xml / AnimationClipData) while EffectComponent
+     fades it, then destroys. -->
 <Prefab Type="GameObjectEntity" Rotation="0" Sort="21" Active="true">
     <Tags>
         <Tag Name="Effect" />
@@ -11,12 +13,15 @@
                 <Property Name="Origin" Value="0.5,0.5" />
             </Properties>
         </Component>
+        <Component Type="AnimatorComponent">
+            <Properties>
+                <Property Name="ControllerAsset" Value="Animations/bomb_fireball_controller.xml" />
+            </Properties>
+        </Component>
         <Component Type="EffectComponent">
             <Properties>
-                <!-- Prefab defaults (the spawn site does not override these). The bomb fireball
-                     is the big payoff: a radial fireball that grows 90 -> 360px over a longer burn. -->
-                <Property Name="StartScale" Value="1.5" />
-                <Property Name="EndScale" Value="4.0" />
+                <!-- Prefab defaults (the spawn site does not override these). Duration matches
+                     the clip so the fireball is fully grown when it fades out. -->
                 <Property Name="Tint" Value="255,180,80,255" />
                 <Property Name="Duration" Value="0.8" />
             </Properties>

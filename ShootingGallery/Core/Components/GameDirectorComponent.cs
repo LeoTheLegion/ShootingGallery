@@ -178,11 +178,18 @@ public class GameDirectorComponent : EntityComponent
             return;
 
         // Resolve balance configuration by tag (declared on the "GameConfig" entity in scene XML).
+        // Wait until the loader has applied the XML properties (OnAttach) — snapshotting
+        // RoundTime earlier latches the 60s default instead of the authored value.
         _config = es.GetEntitiesByTag("GameConfig")
             .Select(e => e.GetComponent<GameConfigComponent>())
             .FirstOrDefault(c => c != null);
-        if (_config == null)
+        if (_config == null || !_config.PropertiesApplied)
             return;
+
+        // Seed before the first spawn rolls so a configured RandomSeed reproduces
+        // the whole grid (type + cell per target); -1 stays unseeded.
+        if (_config.RandomSeed >= 0)
+            GameRandom.Seed(_config.RandomSeed);
 
         // Allocate the grid and seed round state from the config values.
         _occupiedCells = new bool[_config.GridRows, _config.GridCols];
@@ -473,22 +480,35 @@ public class GameDirectorComponent : EntityComponent
         };
     }
 
+    /// <summary>
+    /// The center rectangle targets may spawn in, inset from the screen edges by the
+    /// configured spawn-area margins so targets never appear over the side posts,
+    /// barrels, HUD band, or bottom counter. The grid is laid out inside this rect.
+    /// </summary>
+    private Rectangle GetSpawnArea()
+    {
+        return new Rectangle(
+            (int)_config.SpawnAreaLeft,
+            (int)_config.SpawnAreaTop,
+            (int)(WorldWidth - _config.SpawnAreaLeft - _config.SpawnAreaRight),
+            (int)(WorldHeight - _config.SpawnAreaTop - _config.SpawnAreaBottom));
+    }
+
     private (Vector2 Position, int Row, int Col)? GetAvailableGridCell()
     {
         if (!HasAvailableCell())
             return null;
 
-        float cellWidth = WorldWidth / (float)_config.GridCols;
-        // Reserve the top band for the HUD so row 0 spawns below it, not under the labels.
-        float usableHeight = WorldHeight - _config.GridTopMargin;
-        float cellHeight = usableHeight / (float)_config.GridRows;
+        Rectangle area = GetSpawnArea();
+        float cellWidth = area.Width / (float)_config.GridCols;
+        float cellHeight = area.Height / (float)_config.GridRows;
 
         for (int attempts = 0; attempts < 100; attempts++)
         {
             int row = GameRandom.Next(_config.GridRows);
             int col = GameRandom.Next(_config.GridCols);
             if (!_occupiedCells[row, col])
-                return OccupyCell(row, col, cellWidth, cellHeight);
+                return OccupyCell(row, col, area, cellWidth, cellHeight);
         }
 
         for (int row = 0; row < _config.GridRows; row++)
@@ -496,7 +516,7 @@ public class GameDirectorComponent : EntityComponent
             for (int col = 0; col < _config.GridCols; col++)
             {
                 if (!_occupiedCells[row, col])
-                    return OccupyCell(row, col, cellWidth, cellHeight);
+                    return OccupyCell(row, col, area, cellWidth, cellHeight);
             }
         }
 
@@ -516,12 +536,12 @@ public class GameDirectorComponent : EntityComponent
         return false;
     }
 
-    private (Vector2 Position, int Row, int Col) OccupyCell(int row, int col, float cellWidth, float cellHeight)
+    private (Vector2 Position, int Row, int Col) OccupyCell(int row, int col, Rectangle area, float cellWidth, float cellHeight)
     {
         _occupiedCells[row, col] = true;
         Vector2 position = new Vector2(
-            col * cellWidth + (cellWidth / 2),
-            _config.GridTopMargin + row * cellHeight + (cellHeight / 2)
+            area.X + col * cellWidth + (cellWidth / 2),
+            area.Y + row * cellHeight + (cellHeight / 2)
         );
         return (position, row, col);
     }
@@ -539,18 +559,17 @@ public class GameDirectorComponent : EntityComponent
 
     private void PopulateGrid()
     {
-        float cellWidth = WorldWidth / (float)_config.GridCols;
-        // Reserve the top band for the HUD so row 0 spawns below it, not under the labels.
-        float usableHeight = WorldHeight - _config.GridTopMargin;
-        float cellHeight = usableHeight / (float)_config.GridRows;
+        Rectangle area = GetSpawnArea();
+        float cellWidth = area.Width / (float)_config.GridCols;
+        float cellHeight = area.Height / (float)_config.GridRows;
 
         for (int row = 0; row < _config.GridRows; row++)
         {
             for (int col = 0; col < _config.GridCols; col++)
             {
                 Vector2 position = new Vector2(
-                    col * cellWidth + (cellWidth / 2),
-                    _config.GridTopMargin + row * cellHeight + (cellHeight / 2)
+                    area.X + col * cellWidth + (cellWidth / 2),
+                    area.Y + row * cellHeight + (cellHeight / 2)
                 );
 
                 _occupiedCells[row, col] = true;

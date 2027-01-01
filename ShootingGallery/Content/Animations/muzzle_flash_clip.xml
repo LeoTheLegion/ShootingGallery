@@ -1,0 +1,33 @@
+<!-- Muzzle-flash pop: scale 0.6 -> 1.3 over 0.2s. AnimationClipData
+     driven by AnimatorComponent on the MuzzleFlash prefab; the clip is
+     played on every shot and hidden again on ClipCompleted. -->
+<AnimationClipData xmlns="https://schemas.coreessentials.monogame/2025/animationclip">
+  <Name>muzzle_flash</Name>
+  <FrameRate>30</FrameRate>
+  <Length>0.2</Length>
+  <WrapMode>Once</WrapMode>
+  <Track>
+    <Path></Path>
+    <Property>localScale.x</Property>
+    <Key>
+      <Time>0</Time>
+      <Value>0.6</Value>
+    </Key>
+    <Key>
+      <Time>0.2</Time>
+      <Value>1.3</Value>
+    </Key>
+  </Track>
+  <Track>
+    <Path></Path>
+    <Property>localScale.y</Property>
+    <Key>
+      <Time>0</Time>
+      <Value>0.6</Value>
+    </Key>
+    <Key>
+      <Time>0.2</Time>
+      <Value>1.3</Value>
+    </Key>
+  </Track>
+</AnimationClipData>

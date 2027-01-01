@@ -17,8 +17,15 @@ param(
 )
 
 if (-not $env:MONOGAME_PATH) {
-    Write-Error "MONOGAME_PATH is not set. Set it to the MonoGame clone root for this process, e.g. `$env:MONOGAME_PATH = 'C:\repo\MonoGame'."
-    exit 1
+    $defaultPath = 'C:\repo\MonoGame'
+    if (Test-Path $defaultPath) {
+        Write-Warning "MONOGAME_PATH is not set. Falling back to '$defaultPath'."
+        $env:MONOGAME_PATH = $defaultPath
+    }
+    else {
+        Write-Error "MONOGAME_PATH is not set and '$defaultPath' was not found. Set it to the MonoGame clone root for this process, e.g. `$env:MONOGAME_PATH = 'C:\repo\MonoGame'."
+        exit 1
+    }
 }
 
 dotnet publish "$PSScriptRoot/../ShootingGallery.Web/ShootingGallery.Web.csproj" --configuration $Configuration

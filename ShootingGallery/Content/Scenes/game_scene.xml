@@ -14,8 +14,12 @@
         <!-- Score/radiation popups are instantiated at runtime by the director and targets. -->
         <Prefab Name="Popup" Asset="Prefabs/popup.xml" />
         <!-- Transient hit/detonation effects, spawned by TargetComponent on impact. -->
+        <Prefab Name="TargetBreak" Asset="Prefabs/target_break.xml" />
+        <Prefab Name="TargetShatter" Asset="Prefabs/TargetShatter.xml" />
+        <Prefab Name="TargetShatterGreen" Asset="Prefabs/TargetShatterGreen.xml" />
         <Prefab Name="HitEffect" Asset="Prefabs/hit_effect.xml" />
         <Prefab Name="BombEffect" Asset="Prefabs/bomb_effect.xml" />
+        <Prefab Name="MuzzleFlash" Asset="Prefabs/muzzle_flash.xml" />
       </Prefabs>
       <Entities>
   <!-- Full-screen backdrop: plain SpriteComponent. Each back-layer gets its OWN integer ZLayer so
@@ -61,25 +65,49 @@
           <Property Name="EffectAsset" Value="Effects/RadiationVignette" />
         </Properties>
         <EffectParameter Name="Intensity" Value="0.0" />
+        <EffectParameter Name="Time" Value="0.0" />
       </Component>
     </Components>
   </EntityDefinition>
 
-  <!-- HUD panel framing the left cluster (score / multiplier / arms), top-left. -->
+  <!-- HUD panel framing the left cluster (score / multiplier / arms), top-left.
+       9-slice (32/16 borders) keeps the parchment corners at natural size while the
+       center stretches to the panel's explicit 280x110 size. -->
   <EntityDefinition Type="GameObjectEntity" Id="leftPanel">
-    <Position X="135" Y="54" />
+    <Position X="0" Y="0" />
     <Components>
-      <Component Type="SpriteComponent">
+      <Component Type="PanelComponent">
         <Properties>
-          <Property Name="SpriteAsset" Value="Sprites/ui_panel_sprite.xml" />
-          <Property Name="Origin" Value="0.5,0.5" />
+          <Property Name="Width" Value="280" />
+          <Property Name="Height" Value="110" />
+          <Property Name="BackgroundAsset" Value="Sprites/ui_panel_sprite.xml" />
+          <!-- Dark cool-slate tint: the light Kenney panel is too bright for colored HUD text. -->
+          <Property Name="BackgroundColor" Value="44,52,66" />
+          <Property Name="BorderLeft" Value="32" />
+          <Property Name="BorderRight" Value="32" />
+          <Property Name="BorderTop" Value="16" />
+          <Property Name="BorderBottom" Value="16" />
         </Properties>
       </Component>
-      <Component Type="UiPlateComponent">
+    </Components>
+  </EntityDefinition>
+
+  <!-- Dark back-plate behind the URANIUM REVOLVER title (TopCenter, y=25): it sat directly
+       on the bright backdrop. Same top-level PanelComponent pattern / 44,52,66 tint as the
+       HUD panels; covers the title's rendered band (~y 25..55) centered on x=640. -->
+  <EntityDefinition Type="GameObjectEntity" Id="titlePanel">
+    <Position X="460" Y="12" />
+    <Components>
+      <Component Type="PanelComponent">
         <Properties>
-          <!-- Dark cool-slate tint: the light Kenney panel is too bright for colored HUD text. -->
-          <Property Name="Tint" Value="44,52,66" />
-          <Property Name="Scale" Value="1.4" />
+          <Property Name="Width" Value="360" />
+          <Property Name="Height" Value="55" />
+          <Property Name="BackgroundAsset" Value="Sprites/ui_panel_sprite.xml" />
+          <Property Name="BackgroundColor" Value="44,52,66" />
+          <Property Name="BorderLeft" Value="32" />
+          <Property Name="BorderRight" Value="32" />
+          <Property Name="BorderTop" Value="16" />
+          <Property Name="BorderBottom" Value="16" />
         </Properties>
       </Component>
     </Components>
@@ -87,19 +115,19 @@
 
   <!-- HUD panel framing the right cluster (time / radiation), top-right. -->
   <EntityDefinition Type="GameObjectEntity" Id="rightPanel">
-    <Position X="1140" Y="54" />
+    <Position X="1000" Y="0" />
     <Components>
-      <Component Type="SpriteComponent">
+      <Component Type="PanelComponent">
         <Properties>
-          <Property Name="SpriteAsset" Value="Sprites/ui_panel_sprite.xml" />
-          <Property Name="Origin" Value="0.5,0.5" />
-        </Properties>
-      </Component>
-      <Component Type="UiPlateComponent">
-        <Properties>
+          <Property Name="Width" Value="280" />
+          <Property Name="Height" Value="110" />
+          <Property Name="BackgroundAsset" Value="Sprites/ui_panel_sprite.xml" />
           <!-- Dark cool-slate tint: the light Kenney panel is too bright for colored HUD text. -->
-          <Property Name="Tint" Value="44,52,66" />
-          <Property Name="Scale" Value="1.4" />
+          <Property Name="BackgroundColor" Value="44,52,66" />
+          <Property Name="BorderLeft" Value="32" />
+          <Property Name="BorderRight" Value="32" />
+          <Property Name="BorderTop" Value="16" />
+          <Property Name="BorderBottom" Value="16" />
         </Properties>
       </Component>
     </Components>
@@ -132,8 +160,8 @@
             <Properties>
               <Property Name="Text" Value="URANIUM REVOLVER" />
               <!-- Primary accent (muted radioactive green) — brand. -->
-              <Property Name="TextColor" Value="176,204,120" />
-              <Property Name="Scale" Value="1.5,1.5" />
+              <Property Name="TextColor" Value="206,231,138" />
+              <Property Name="Scale" Value="2,2" />
             </Properties>
           </Component>
         </Components>
@@ -151,8 +179,8 @@
             <Properties>
               <Property Name="Text" Value="Score: 0" />
               <!-- Secondary accent (muted amber) — reward. -->
-              <Property Name="TextColor" Value="224,183,92" />
-              <Property Name="Scale" Value="1.2,1.2" />
+              <Property Name="TextColor" Value="240,198,107" />
+              <Property Name="Scale" Value="1.5,1.5" />
             </Properties>
           </Component>
         </Components>
@@ -170,8 +198,8 @@
             <Properties>
               <Property Name="Text" Value="Time: 300" />
               <!-- Neutral body text — countdown reads as information, not reward. -->
-              <Property Name="TextColor" Value="206,214,222" />
-              <Property Name="Scale" Value="1.2,1.2" />
+              <Property Name="TextColor" Value="232,239,247" />
+              <Property Name="Scale" Value="1.5,1.5" />
             </Properties>
           </Component>
         </Components>
@@ -188,8 +216,9 @@
           <Component Type="LabelComponent">
             <Properties>
               <Property Name="Text" Value="Multiplier: x10.0" />
-              <!-- De-emphasized (cool grey-blue) — supporting stat. -->
-              <Property Name="TextColor" Value="158,173,190" />
+              <!-- De-emphasized (cool grey-blue) — supporting stat, lightened for legibility. -->
+              <Property Name="TextColor" Value="198,211,226" />
+              <Property Name="Scale" Value="1.5,1.5" />
             </Properties>
           </Component>
         </Components>
@@ -207,7 +236,8 @@
             <Properties>
               <Property Name="Text" Value="Radiation: 0%" />
               <!-- Primary accent — core mechanic. -->
-              <Property Name="TextColor" Value="176,204,120" />
+              <Property Name="TextColor" Value="206,231,138" />
+              <Property Name="Scale" Value="1.5,1.5" />
             </Properties>
           </Component>
         </Components>
@@ -225,7 +255,8 @@
             <Properties>
               <Property Name="Text" Value="Arms: 1" />
               <!-- Primary accent — core mechanic. -->
-              <Property Name="TextColor" Value="176,204,120" />
+              <Property Name="TextColor" Value="206,231,138" />
+              <Property Name="Scale" Value="1.5,1.5" />
             </Properties>
           </Component>
         </Components>
@@ -258,6 +289,10 @@
         </Properties>
       </Component>
       <Component Type="MouseClickComponent" />
+      <!-- First-person mutated arms: scene-level entities anchored to the screen edges
+           (bottom-right base arm from round start, more as radiation mutates the cowboy).
+           Declared before CrosshairComponent so it can resolve it on attach. -->
+      <Component Type="MutantArmComponent" />
       <Component Type="CrosshairComponent" />
     </Components>
   </EntityDefinition>
@@ -272,6 +307,9 @@
     <Components>
       <Component Type="GameConfigComponent">
         <Properties>
+          <!-- Determinism (testing): -1 = unseeded production play; >= 0 makes the
+               grid/spawn rolls reproducible. Set a value only for harness runs. -->
+          <Property Name="RandomSeed" Value="-1" />
           <!-- Game timing -->
           <Property Name="RoundTime" Value="60.0" />
           <Property Name="TimeMultiplierStart" Value="10.0" />
@@ -291,9 +329,12 @@
           <Property Name="BombFadeDuration" Value="3.0" />
           <!-- Target size / grid -->
           <Property Name="TargetRadius" Value="45" />
-          <Property Name="GridRows" Value="5" />
+          <Property Name="GridRows" Value="4" />
           <Property Name="GridCols" Value="5" />
-          <Property Name="GridTopMargin" Value="120" />
+          <Property Name="SpawnAreaLeft" Value="230" />
+          <Property Name="SpawnAreaTop" Value="150" />
+          <Property Name="SpawnAreaRight" Value="230" />
+          <Property Name="SpawnAreaBottom" Value="170" />
           <!-- Scoring -->
           <Property Name="ScoreRegularSmall" Value="5" />
           <Property Name="ScoreRegularMedium" Value="10" />
@@ -303,8 +344,8 @@
           <Property Name="ScoreRadioactiveLarge" Value="30" />
           <!-- Radiation -->
           <Property Name="RadiationRegular" Value="1.0" />
-          <Property Name="RadiationRadioactive" Value="6.0" />
-          <Property Name="RadiationDecayPerSecond" Value="3.0" />
+          <Property Name="RadiationRadioactive" Value="8.0" />
+          <Property Name="RadiationDecayPerSecond" Value="1.2" />
           <!-- Radioactive scoring / feel -->
           <Property Name="HotScoreMultiplierScale" Value="2.0" />
           <Property Name="RadioactiveTargetScale" Value="1.0" />

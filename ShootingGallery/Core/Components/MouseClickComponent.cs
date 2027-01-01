@@ -14,21 +14,42 @@ namespace ShootingGallery.Core
     {
         public event Action<Vector2> Clicked;
 
+        private bool _subscribed;
+
         private void OnMouseDown(object sender, MouseEventArgs e)
         {
-            if (e.Button == MouseButton.Left)
-                Clicked?.Invoke(e.Position);
+            if (e.Button != MouseButton.Left)
+                return;
+
+            // Convert window pixels to logical coordinates so hit-testing against
+            // entity positions works on all platforms (WebGL reports device pixels).
+            var position = e.Position;
+            if (Game != null && Input.TryWindowToLogical(position, Game, out var logicalPosition))
+            {
+                position = logicalPosition;
+            }
+
+            Clicked?.Invoke(position);
         }
 
         public override void OnAttach()
         {
             base.OnAttach();
+            // Guard against duplicate OnAttach calls on the same instance (observed in the
+            // running build): each extra subscription would fire one click N times.
+            if (_subscribed)
+                return;
+            _subscribed = true;
             Input.Mouse.MouseDown += OnMouseDown;
         }
 
         public override void OnDetach()
         {
-            Input.Mouse.MouseDown -= OnMouseDown;
+            if (_subscribed)
+            {
+                _subscribed = false;
+                Input.Mouse.MouseDown -= OnMouseDown;
+            }
             base.OnDetach();
         }
     }

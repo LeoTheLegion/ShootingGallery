@@ -1,6 +1,6 @@
 using CoreEssentials.GameSystems.EntitySystems.EntityOOPSystem.Components;
+using CoreEssentials.Inputs;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Input;
 
 namespace ShootingGallery.Core
 {
@@ -28,7 +28,15 @@ namespace ShootingGallery.Core
 
         public override void Update(GameTime gameTime)
         {
-            Owner.Position = Mouse.GetState().Position.ToVector2() - Offset;
+            // Convert window pixels to logical coordinates so the entity tracks the
+            // cursor correctly on all platforms (WebGL reports device pixels).
+            var position = Input.Mouse.Position;
+            if (Game != null && Input.TryWindowToLogical(position, Game, out var logicalPosition))
+            {
+                position = logicalPosition;
+            }
+
+            Owner.Position = position - Offset;
         }
     }
 }

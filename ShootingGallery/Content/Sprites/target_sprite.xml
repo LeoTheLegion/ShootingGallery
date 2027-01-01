@@ -2,12 +2,9 @@
 <SpriteData xmlns="https://schemas.coreessentials.monogame/2025/sprite">
   <SourceType>texture2d</SourceType>
   <Source>Sprites/target</Source>
-  <Size>
-    <Width>90</Width>
-    <Height>90</Height>
-  </Size>
+  <PixelsPerUnit>2.844444</PixelsPerUnit>
   <Origin>
-    <X>45</X>
-    <Y>45</Y>
+    <X>128</X>
+    <Y>128</Y>
   </Origin>
 </SpriteData>

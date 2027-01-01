@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<SpriteData xmlns="https://schemas.coreessentials.monogame/2025/sprite">
+  <SourceType>texture2d</SourceType>
+  <!-- Procedurally drawn starburst (game-owned art): a bright core with eight
+       long and eight short spikes, transparent background. Spawned at the
+       gun tip on every shot by MutantArmComponent; see Prefabs/muzzle_flash.xml. -->
+  <Source>Sprites/muzzle_flash</Source>
+  <PixelsPerUnit>1</PixelsPerUnit>
+  <Origin>
+    <X>64</X>
+    <Y>64</Y>
+  </Origin>
+</SpriteData>

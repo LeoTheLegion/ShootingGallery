@@ -1,0 +1,12 @@
+<!-- Radioactive variant of Prefabs/TargetShatter.xml: inherits the
+     particle emitter setup and only swaps the effect asset for the
+     green one. Spawned by TargetComponent for Radioactive hits. -->
+<Prefab Base="TargetShatter.xml">
+    <Components>
+        <Component Type="CoreEssentials.GameSystems.EntitySystems.EntityOOPSystem.Components.BuiltIn.ParticleSystemComponent">
+            <Properties>
+                <Property Name="EffectAsset" Value="Particles/target_shatter_green.xml" />
+            </Properties>
+        </Component>
+    </Components>
+</Prefab>

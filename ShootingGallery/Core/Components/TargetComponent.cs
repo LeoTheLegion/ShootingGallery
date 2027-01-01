@@ -182,6 +182,10 @@ public class TargetComponent : EntityComponent
     /// </summary>
     public void HandleShot(Vector2 shotPosition)
     {
+        // Duplicate shots can arrive before the destroyed entity is swept; ignore them.
+        if (_isDestroyed)
+            return;
+
         float distanceToShot = Vector2.Distance(Owner.Position, shotPosition);
 
         if (_config != null && distanceToShot < _config.TargetRadius * EffectiveScale)
@@ -197,7 +201,8 @@ public class TargetComponent : EntityComponent
                                            _config.ScoreRegularMedium,
                                            _config.ScoreRegularSmall));
                 OnRadiationChange?.Invoke(this, new TargetRadiationEventArgs(_config.RadiationRegular));
-                SpawnEffect("HitEffect");
+                SpawnBreak(Color.White);
+                SpawnEffect("TargetShatter");
                 Destroy();
                 break;
 
@@ -206,7 +211,10 @@ public class TargetComponent : EntityComponent
                                            _config.ScoreRadioactiveMedium,
                                            _config.ScoreRadioactiveSmall));
                 OnRadiationChange?.Invoke(this, new TargetRadiationEventArgs(_config.RadiationRadioactive));
-                SpawnEffect("HitEffect");
+                // Radioactive breaks/shatter read green: tint the break sprite, and
+                // use the green shatter variant instead of the white-hot one.
+                SpawnBreak(Color.FromNonPremultiplied(80, 230, 80, 255));
+                SpawnEffect("TargetShatterGreen");
                 Destroy();
                 break;
 
@@ -228,6 +236,20 @@ public class TargetComponent : EntityComponent
         InstantiatePrefab(prefabName, Owner.Position);
     }
 
+    /// <summary>
+    /// Spawns the bullseye break effect, tinting its sprite with <paramref name="tint"/>
+    /// (white for standard targets, green for radioactive ones). The tint is poked
+    /// right after instantiation, before the effect's first Update, so
+    /// EffectComponent.EnsureInitialized picks it up.
+    /// </summary>
+    private void SpawnBreak(Color tint)
+    {
+        var effect = InstantiatePrefab("TargetBreak", Owner.Position)
+            ?.GetComponent<EffectComponent>();
+        if (effect != null)
+            effect.Tint = tint;
+    }
+
     private int CalculateScore(int large, int medium, int small)
     {
         if (_scale >= _config.TargetGrowthLarge)
@@ -240,7 +262,7 @@ public class TargetComponent : EntityComponent
     private void ReportScore(int score)
     {
         // Unity-style: instantiate the "Popup" prefab; its XML defaults (duration 2s, white,
-        // scale 1) apply — only the text varies per hit.
+        // scale 1.3) apply — only the text varies per hit.
         var popup = InstantiatePrefab("Popup", Owner.Position)?.GetComponent<FloatingPopUpComponent>();
         if (popup != null)
             popup.Text = score.ToString();

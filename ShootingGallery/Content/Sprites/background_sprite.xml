@@ -4,10 +4,7 @@
   <Source>Sprites/background</Source>
   <!-- Generated CC0 dark-space gradient (deep navy → near-black) with a soft radioactive-green
        glow at bottom-center and faint stars. Full-screen backdrop for every scene. -->
-  <Size>
-    <Width>1280</Width>
-    <Height>720</Height>
-  </Size>
+  <PixelsPerUnit>1</PixelsPerUnit>
   <Origin>
     <X>640</X>
     <Y>360</Y>

@@ -1,0 +1,18 @@
+<!-- Bottom-left mutated-arm recoil: a muzzle kick up ~18px along its reach, then a
+     settle back to rest over 0.25s. POSITION keyframes only — the component rewrites
+     these with the arm's current anchor position on every shot (this file is only the
+     authoring template). -->
+<TransformClipData xmlns="https://schemas.coreessentials.monogame/2025/transformclip">
+  <Keyframe>
+    <Time>0</Time>
+    <Position><X>-50</X><Y>720</Y></Position>
+  </Keyframe>
+  <Keyframe>
+    <Time>0.05</Time>
+    <Position><X>-50</X><Y>702</Y></Position>
+  </Keyframe>
+  <Keyframe>
+    <Time>0.25</Time>
+    <Position><X>-50</X><Y>720</Y></Position>
+  </Keyframe>
+</TransformClipData>

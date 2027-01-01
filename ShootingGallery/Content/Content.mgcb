@@ -146,6 +146,18 @@
 /processorParam:TextureFormat=Color
 /build:Sprites/radiation_overlay.png
 
+#begin Sprites/muzzle_flash.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/processorParam:ColorKeyColor=255,0,255,255
+/processorParam:ColorKeyEnabled=False
+/processorParam:GenerateMipmaps=False
+/processorParam:PremultiplyAlpha=True
+/processorParam:ResizeToPowerOfTwo=False
+/processorParam:MakeSquare=False
+/processorParam:TextureFormat=Color
+/build:Sprites/muzzle_flash.png
+
 #begin Sprites/hit_ring.png
 /importer:TextureImporter
 /processor:TextureProcessor
@@ -182,6 +194,16 @@
 /processorParam:TextureFormat=Color
 /build:Sprites/background.png
 
+#begin Sprites/target_break_sheet.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/processorParam:GenerateMipmaps=False
+/processorParam:PremultiplyAlpha=True
+/processorParam:ResizeToPowerOfTwo=False
+/processorParam:MakeSquare=False
+/processorParam:TextureFormat=Color
+/build:Sprites/target_break_sheet.png
+
 #begin Sprites/ui_panel.png
 /importer:TextureImporter
 /processor:TextureProcessor
@@ -205,6 +227,36 @@
 /processorParam:MakeSquare=False
 /processorParam:TextureFormat=Color
 /build:Sprites/ui_button.png
+
+#begin Sprites/mutant_arm.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/processorParam:ColorKeyColor=255,0,255,255
+/processorParam:ColorKeyEnabled=True
+/processorParam:GenerateMipmaps=False
+/processorParam:PremultiplyAlpha=True
+/processorParam:ResizeToPowerOfTwo=False
+/processorParam:MakeSquare=False
+/processorParam:TextureFormat=Color
+/build:Sprites/mutant_arm.png
+
+#begin Sprites/mutant_arm_extra.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/processorParam:ColorKeyColor=255,0,255,255
+/processorParam:ColorKeyEnabled=True
+/processorParam:GenerateMipmaps=False
+/processorParam:PremultiplyAlpha=True
+/processorParam:ResizeToPowerOfTwo=False
+/processorParam:MakeSquare=False
+/processorParam:TextureFormat=Color
+/build:Sprites/mutant_arm_extra.png
+
+#begin Sprites/mutant_arm_extra_sprite.xml
+/copy:Sprites/mutant_arm_extra_sprite.xml
+
+#begin Sprites/mutant_arm_sprite.xml
+/copy:Sprites/mutant_arm_sprite.xml
 
 #begin Sprites/crosshair_sprite.xml
 /copy:Sprites/crosshair_sprite.xml
@@ -236,6 +288,12 @@
 #begin Sprites/ui_button_sprite.xml
 /copy:Sprites/ui_button_sprite.xml
 
+#begin Sprites/target_break_sheet.xml
+/copy:Sprites/target_break_sheet.xml
+
+#begin Sprites/target_break_sprite.xml
+/copy:Sprites/target_break_sprite.xml
+
 #begin Effects/RadiationVignette.fx
 /importer:EffectImporter
 /processor:EffectProcessor
@@ -256,6 +314,11 @@
 /processor:EffectProcessor
 /build:Effects/GlowHalo.fx
 
+#begin Effects/ArmTilt.fx
+/importer:EffectImporter
+/processor:EffectProcessor
+/build:Effects/ArmTilt.fx
+
 #begin Scenes/scenes.xml
 /copy:Scenes/scenes.xml
 
@@ -267,6 +330,12 @@
 
 #begin Scenes/game_scene.xml
 /copy:Scenes/game_scene.xml
+
+#begin Scenes/dev_target_break.xml
+/copy:Scenes/dev_target_break.xml
+
+#begin Scenes/dev_particles.xml
+/copy:Scenes/dev_particles.xml
 
 #begin Scenes/game_over.xml
 /copy:Scenes/game_over.xml
@@ -286,5 +355,69 @@
 #begin Prefabs/hit_effect.xml
 /copy:Prefabs/hit_effect.xml
 
+#begin Prefabs/target_break.xml
+/copy:Prefabs/target_break.xml
+
+#begin Prefabs/TargetShatter.xml
+/copy:Prefabs/TargetShatter.xml
+
+#begin Prefabs/TargetShatterGreen.xml
+/copy:Prefabs/TargetShatterGreen.xml
+
+#begin Particles/shard.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/processorParam:GenerateMipmaps=False
+/processorParam:PremultiplyAlpha=True
+/processorParam:ResizeToPowerOfTwo=False
+/processorParam:MakeSquare=False
+/processorParam:TextureFormat=Color
+/build:Particles/shard.png
+
+#begin Particles/target_shatter.xml
+/copy:Particles/target_shatter.xml
+
+#begin Particles/target_shatter_green.xml
+/copy:Particles/target_shatter_green.xml
+
 #begin Prefabs/bomb_effect.xml
 /copy:Prefabs/bomb_effect.xml
+
+#begin Prefabs/muzzle_flash.xml
+/copy:Prefabs/muzzle_flash.xml
+
+#begin Sprites/muzzle_flash_sprite.xml
+/copy:Sprites/muzzle_flash_sprite.xml
+
+#begin Animations/hit_ring_clip.xml
+/copy:Animations/hit_ring_clip.xml
+
+#begin Animations/hit_ring_controller.xml
+/copy:Animations/hit_ring_controller.xml
+
+#begin Animations/bomb_fireball_clip.xml
+/copy:Animations/bomb_fireball_clip.xml
+
+#begin Animations/bomb_fireball_controller.xml
+/copy:Animations/bomb_fireball_controller.xml
+
+#begin Animations/muzzle_flash_clip.xml
+/copy:Animations/muzzle_flash_clip.xml
+
+#begin Animations/muzzle_flash_controller.xml
+/copy:Animations/muzzle_flash_controller.xml
+
+#begin Animations/arm_recoil_base.xml
+/copy:Animations/arm_recoil_base.xml
+
+#begin Animations/arm_recoil_bottom_left.xml
+/copy:Animations/arm_recoil_bottom_left.xml
+
+#begin Animations/arm_recoil_side.xml
+/copy:Animations/arm_recoil_side.xml
+
+#begin Animations/arm_recoil_right.xml
+/copy:Animations/arm_recoil_right.xml
+
+#begin Animations/target_break_animation.xml
+/copy:Animations/target_break_animation.xml

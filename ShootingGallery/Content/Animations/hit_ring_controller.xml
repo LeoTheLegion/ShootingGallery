@@ -1,0 +1,10 @@
+<!-- Hit-ring controller: single default, non-looping "Play" state. -->
+<AnimatorControllerData xmlns="https://schemas.coreessentials.monogame/2025/animatorcontroller">
+  <State>
+    <Name>Play</Name>
+    <Clip>Animations/hit_ring_clip.xml</Clip>
+    <Looping>false</Looping>
+    <Speed>1</Speed>
+    <IsDefault>true</IsDefault>
+  </State>
+</AnimatorControllerData>
