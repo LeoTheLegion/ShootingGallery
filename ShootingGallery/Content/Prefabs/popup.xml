@@ -23,7 +23,7 @@
                 <!-- Prefab defaults (overridden per-instance by GameDirectorComponent.SpawnPopup and TargetComponent.ReportScore) -->
                 <Property Name="Text" Value="?" />
                 <Property Name="TextColor" Value="255,255,255,255" />
-                <Property Name="Scale" Value="1.0" />
+                <Property Name="Scale" Value="1.3" />
                 <Property Name="Duration" Value="2" />
                 <Property Name="RadiationEffect" Value="false" />
             </Properties>

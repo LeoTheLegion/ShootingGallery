@@ -66,6 +66,7 @@
         </Properties>
         <EffectParameter Name="Intensity" Value="0.0" />
         <EffectParameter Name="Time" Value="0.0" />
+        <EffectParameter Name="TexOffset" Value="-0.0086,0" />
       </Component>
     </Components>
   </EntityDefinition>
@@ -82,6 +83,27 @@
           <Property Name="Height" Value="110" />
           <Property Name="BackgroundAsset" Value="Sprites/ui_panel_sprite.xml" />
           <!-- Dark cool-slate tint: the light Kenney panel is too bright for colored HUD text. -->
+          <Property Name="BackgroundColor" Value="44,52,66" />
+          <Property Name="BorderLeft" Value="32" />
+          <Property Name="BorderRight" Value="32" />
+          <Property Name="BorderTop" Value="16" />
+          <Property Name="BorderBottom" Value="16" />
+        </Properties>
+      </Component>
+    </Components>
+  </EntityDefinition>
+
+  <!-- Dark back-plate behind the URANIUM REVOLVER title (TopCenter, y=25): it sat directly
+       on the bright backdrop. Same top-level PanelComponent pattern / 44,52,66 tint as the
+       HUD panels; covers the title's rendered band (~y 25..55) centered on x=640. -->
+  <EntityDefinition Type="GameObjectEntity" Id="titlePanel">
+    <Position X="460" Y="12" />
+    <Components>
+      <Component Type="PanelComponent">
+        <Properties>
+          <Property Name="Width" Value="360" />
+          <Property Name="Height" Value="55" />
+          <Property Name="BackgroundAsset" Value="Sprites/ui_panel_sprite.xml" />
           <Property Name="BackgroundColor" Value="44,52,66" />
           <Property Name="BorderLeft" Value="32" />
           <Property Name="BorderRight" Value="32" />
@@ -139,8 +161,8 @@
             <Properties>
               <Property Name="Text" Value="URANIUM REVOLVER" />
               <!-- Primary accent (muted radioactive green) — brand. -->
-              <Property Name="TextColor" Value="176,204,120" />
-              <Property Name="Scale" Value="1.5,1.5" />
+              <Property Name="TextColor" Value="206,231,138" />
+              <Property Name="Scale" Value="2,2" />
             </Properties>
           </Component>
         </Components>
@@ -158,8 +180,8 @@
             <Properties>
               <Property Name="Text" Value="Score: 0" />
               <!-- Secondary accent (muted amber) — reward. -->
-              <Property Name="TextColor" Value="224,183,92" />
-              <Property Name="Scale" Value="1.2,1.2" />
+              <Property Name="TextColor" Value="240,198,107" />
+              <Property Name="Scale" Value="1.5,1.5" />
             </Properties>
           </Component>
         </Components>
@@ -177,8 +199,8 @@
             <Properties>
               <Property Name="Text" Value="Time: 300" />
               <!-- Neutral body text — countdown reads as information, not reward. -->
-              <Property Name="TextColor" Value="206,214,222" />
-              <Property Name="Scale" Value="1.2,1.2" />
+              <Property Name="TextColor" Value="232,239,247" />
+              <Property Name="Scale" Value="1.5,1.5" />
             </Properties>
           </Component>
         </Components>
@@ -195,8 +217,9 @@
           <Component Type="LabelComponent">
             <Properties>
               <Property Name="Text" Value="Multiplier: x10.0" />
-              <!-- De-emphasized (cool grey-blue) — supporting stat. -->
-              <Property Name="TextColor" Value="158,173,190" />
+              <!-- De-emphasized (cool grey-blue) — supporting stat, lightened for legibility. -->
+              <Property Name="TextColor" Value="198,211,226" />
+              <Property Name="Scale" Value="1.5,1.5" />
             </Properties>
           </Component>
         </Components>
@@ -214,7 +237,8 @@
             <Properties>
               <Property Name="Text" Value="Radiation: 0%" />
               <!-- Primary accent — core mechanic. -->
-              <Property Name="TextColor" Value="176,204,120" />
+              <Property Name="TextColor" Value="206,231,138" />
+              <Property Name="Scale" Value="1.5,1.5" />
             </Properties>
           </Component>
         </Components>
@@ -232,7 +256,8 @@
             <Properties>
               <Property Name="Text" Value="Arms: 1" />
               <!-- Primary accent — core mechanic. -->
-              <Property Name="TextColor" Value="176,204,120" />
+              <Property Name="TextColor" Value="206,231,138" />
+              <Property Name="Scale" Value="1.5,1.5" />
             </Properties>
           </Component>
         </Components>

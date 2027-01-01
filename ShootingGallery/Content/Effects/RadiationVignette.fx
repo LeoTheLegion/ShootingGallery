@@ -17,6 +17,12 @@ float Intensity;
 // Seconds since the scene loaded, driven by ScreenFxComponent. Drives the wave phase.
 float Time;
 
+// UV offset applied to the carrier-art sample only (default 0,0). The radial vignette
+// itself stays centered on the unshifted input.UV (0.5, 0.5), so the shape remains symmetric.
+// A negative x shifts the art's sampled position leftward; game_scene.xml sets -0.0086
+// (~11 px on a 1280x720 screen).
+float2 TexOffset = float2(0.0, 0.0);
+
 sampler VignetteTex;
 
 struct VSInput
@@ -48,11 +54,23 @@ float4 MainPS(VSOutput input) : COLOR
     float2 centered = input.UV - 0.5;
     float dist = length(centered * 2.0);
 
-    float4 src = tex2D(VignetteTex, input.UV);
+    // Sample the carrier art with the shifted UV (the radial term above still uses the
+    // unshifted input.UV, so the vignette shape stays centered at 0.5, 0.5). Clamp for
+    // the fetch so an out-of-range coordinate stays in-bounds; inBounds records whether
+    // the unclamped shifted UV was inside [0, 1] on both axes.
+    float2 shiftedUV = input.UV + TexOffset;
+    float2 sampleUV = clamp(shiftedUV, 0.0, 1.0);
+    float inBounds = step(0.0, shiftedUV.x) * step(shiftedUV.x, 1.0)
+                   * step(0.0, shiftedUV.y) * step(shiftedUV.y, 1.0);
+    float4 src = tex2D(VignetteTex, sampleUV);
 
     // Radial falloff: faint near mid-frame, full toward the corners and outer edge. The carrier
     // art (binary-ish alpha) only soft-modulates the shape, so its hard step no longer sets the edge.
-    float shape = smoothstep(0.7, 1.05, dist) * lerp(1.0, src.a, 0.35);
+    // Where the shifted sample falls outside the texture (e.g. the left edge for a negative
+    // TexOffset.x, whose clamped texel is in the PNG's transparent left columns), use the radial
+    // term alone instead of the texture alpha so the left edge stays fully covered. The right
+    // edge samples inside the texture, where the PNG is fully opaque.
+    float shape = smoothstep(0.7, 1.05, dist) * lerp(1.0, src.a, 0.35 * inBounds);
 
     // Slow radial wave: rings of stronger/weaker green travel outward from the center, so
     // the border breathes instead of sitting as a static frame. 0.65..1.0 keeps the wave

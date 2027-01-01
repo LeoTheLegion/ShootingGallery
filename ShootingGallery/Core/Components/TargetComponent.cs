@@ -262,7 +262,7 @@ public class TargetComponent : EntityComponent
     private void ReportScore(int score)
     {
         // Unity-style: instantiate the "Popup" prefab; its XML defaults (duration 2s, white,
-        // scale 1) apply — only the text varies per hit.
+        // scale 1.3) apply — only the text varies per hit.
         var popup = InstantiatePrefab("Popup", Owner.Position)?.GetComponent<FloatingPopUpComponent>();
         if (popup != null)
             popup.Text = score.ToString();

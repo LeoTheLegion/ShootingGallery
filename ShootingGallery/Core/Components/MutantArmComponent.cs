@@ -26,17 +26,17 @@ namespace ShootingGallery.Core;
 ///
 /// The extra mutation arms are authored reaching in from the LEFT edge with their origin
 /// at the left edge, vertically centered; the right-side slot mirrors them with a
-/// negative X scale. The art has a hard cut at the sleeve (~38px in from the sprite's
-/// left edge at this scale), so every bottom slot drops its anchor below the screen
-/// edge (positive Y offset) and pushes the cut past the side edge in the direction
-/// the cut faces — left-facing cuts get a negative X offset, the mirrored right arm's
-/// cut faces right so it gets a positive one. The seam stays off-screen and the arm
-/// reads as growing out of the counter. The base arm
-/// is a centered first-person gun view (Sprites/mutant_arm_extra_sprite.xml) whose
-/// origin is the left edge, below vertical center on the shoulder below the screen,
-/// so its X offset shifts it to screen center and the pivot rotation swings the
-/// whole arm, while its Y offset still drops the gun tip just below the game area
-/// with the sleeve cut off at the screen bottom.
+/// negative X scale. Their Y=0 anchor sits on the bottom edge (origin y 720); the X
+/// offsets push the sleeve cut (~38px in from the sprite's left edge at this scale)
+/// past the side edge in the direction the cut faces — left-facing cuts get a negative
+/// X offset, the mirrored right arm's cut faces right so it gets a positive one —
+/// keeping the seam off-screen and the arm reading as growing out of the counter.
+/// The base arm is a centered first-person gun view
+/// (Sprites/mutant_arm_extra_sprite.xml) whose origin is the left edge, below vertical
+/// center, so its X offset shifts it to screen center and the pivot rotation swings
+/// the whole arm, while its +50 Y offset puts the shoulder origin at y 770, below the
+/// screen, dropping the gun tip just below the game area with the sleeve cut off at
+/// the screen bottom.
 ///
 /// Recoil: every shot kicks the firing arm along its aim direction and spawns a muzzle
 /// flash at the barrel tip. Player clicks fire the base arm; mutated arms fire when a
@@ -77,21 +77,20 @@ public class MutantArmComponent : EntityComponent
     private readonly record struct ArmSlot(AnchorPreset Preset, Vector2 Offset, bool Mirror);
 
     // Order matters: slot i appears when mutation level reaches i+1. All slots sit
-    // along the bottom edge; the positive Y offsets drop the origin (and the sleeve
-    // cut) below the screen so only the hand and gun rise from the counter.
+    // on the bottom edge (Y=0, origin y 720); only the hand and gun rise from the counter.
     private static readonly ArmSlot[] Slots =
     {
         // Level 1: bottom-left corner, rising up-right. The -50 X offset pushes
         // the cut sleeve past the left screen edge.
-        new ArmSlot(AnchorPreset.BottomLeft, new Vector2(-50, 20), false),
+        new ArmSlot(AnchorPreset.BottomLeft, new Vector2(-50, 0), false),
         // Level 2: bottom-right corner, mirrored, reaching up-left. The mirrored
         // cut faces RIGHT, so the +50 X offset pushes it past the right screen
         // edge (a negative offset would pull the seam into view).
-        new ArmSlot(AnchorPreset.BottomRight, new Vector2(50, 20), true),
+        new ArmSlot(AnchorPreset.BottomRight, new Vector2(50, 0), true),
         // Level 3: mid-left on the bottom, between the corner arm and the base
         // arm. The -340 X offset puts the origin at x 300, clear of the base
         // hand at x ~612.
-        new ArmSlot(AnchorPreset.BottomCenter, new Vector2(-340, 20), false),
+        new ArmSlot(AnchorPreset.BottomCenter, new Vector2(-340, 0), false),
     };
 
     private int _mutationLevel;
@@ -292,12 +291,12 @@ public class MutantArmComponent : EntityComponent
         // Base arm: bottom-center, gun tip just below the game area. The sprite's
         // origin is its left edge, 164 source px below vertical center (see
         // mutant_arm_extra_sprite.xml), so the -141 X offset centers the 512px-wide
-        // art on screen (640 - 141 = 499) and the +70 Y offset lands the origin —
-        // the shoulder — at y 790, below the screen. Rotating about the shoulder
-        // swings the whole arm; the drop still puts the gun tip at y ~565, just
-        // below the spawn area's bottom edge (550), with the sleeve cut off at
-        // the screen bottom.
-        SpawnAnchoredArm(es, new ArmSlot(AnchorPreset.BottomCenter, new Vector2(-141, 70), false), _baseArmSprite);
+        // art on screen (640 - 141 = 499) and the +50 Y offset lands the origin —
+        // the shoulder — at y 770, below the screen. Rotating about the shoulder
+        // swings the whole arm; the drop puts the gun tip at y ~552, just below
+        // the spawn area's bottom edge (550), with the sleeve cut off at the
+        // screen bottom.
+        SpawnAnchoredArm(es, new ArmSlot(AnchorPreset.BottomCenter, new Vector2(-141, 50), false), _baseArmSprite);
 
         // Mutated arms: one per unlocked slot, fanning out along the bottom.
         for (int i = 0; i < _mutationLevel && i < Slots.Length; i++)
@@ -361,9 +360,9 @@ public class MutantArmComponent : EntityComponent
         Vector2 offset = armIndex switch
         {
             // Base arm: barrel tip is centered on the sprite horizontally
-            // (x ~205 of 512) and starts at y ~24 of 512 (CSS y ~554 at rest,
-            // i.e. world y ~572). Measured from the shoulder origin (0, 420),
-            // the offset from the resolved BottomCenter anchor (499, 790) is
+            // (x ~205 of 512) and starts at y ~24 of 512 (CSS y ~534 at rest,
+            // i.e. world y ~552). Measured from the shoulder origin (0, 420),
+            // the offset from the resolved BottomCenter anchor (499, 770) is
             // (+113, -218.2) in world px.
             0 => new Vector2(113f, -128f - BaseArmShoulderDropPx),
             // Bottom-left: barrel tip is at the hand end of the reach.
