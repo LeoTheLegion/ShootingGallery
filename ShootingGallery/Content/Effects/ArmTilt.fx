@@ -6,11 +6,13 @@
 //
 // Applied to the mutated-arm sprites by MutantArmComponent (a ShaderComponent added in code).
 // Effects are applied at SpriteBatch.Begin, so the render pipeline groups entities by effect
-// and opens a dedicated Begin/End for this shader. MutantArmComponent quantizes Tilt to 4px
-// and DepthShade to 0.05 steps, so arms at similar aim angles batch together.
+// and opens a dedicated Begin/End for this shader. MutantArmComponent quantizes Tilt to 4px,
+// DepthShade to 0.05 steps, and Foreshorten to 0.02 rad steps, so arms at similar aim angles
+// batch together.
 //
-// Tilt = 0 and DepthShade = 0 renders identical to the flat sprite: the vertex displacement is
-// exactly zero and the pixel shade factor is exactly 1 (and RGB is passed through unscaled).
+// Tilt = 0, DepthShade = 0, and Foreshorten = 0 renders identical to the flat sprite: the
+// vertex displacement is exactly zero and the pixel shade factor is exactly 1 (and RGB is
+// passed through unscaled).
 //
 // Convention (see docs/RenderPipeline.md): the render pipeline auto-syncs a `Projection` matrix
 // whenever an effect exposes one, using the same orthographic convention MonoGame's own
@@ -26,6 +28,12 @@ float Tilt;
 // Signed edge shading. 0 = no shading. UV.x = 0 is scaled by (1 - DepthShade) and
 // UV.x = 1 by (1 + DepthShade), clamped to [0, 1.5].
 float DepthShade;
+
+// Signed yaw angle in radians: the horizontal foreshortening (depth-turn) amount.
+// 0 = no foreshortening. The quad's X is squashed toward the UV.x = 0 (shoulder)
+// edge by k = cos(Foreshorten), so the hand and gun narrow as the arm turns
+// toward the side it aims at while the shoulder stays fixed. See MainVS.
+float Foreshorten;
 
 sampler ArmTiltTex;
 
@@ -55,6 +63,16 @@ VSOutput MainVS(VSInput input)
     // to |Tilt| / 2, and the linear form is smooth across the quad. Tilt = 0 leaves
     // input.Position unchanged exactly.
     float3 pos = input.Position;
+    // Horizontal foreshortening (depth turn): squash X toward the UV.x = 0
+    // shoulder edge by k = cos(Foreshorten) (Foreshorten in radians). Applied
+    // before the Projection multiply, like the Tilt shear, and on top of it.
+    // Both arm sprites are 512 source px wide drawn at ArmScale 0.55, so the
+    // drawn quad is 281.6 px wide: a vertex at UV.x sits that many px out from
+    // the shoulder edge, and scaling that offset by k moves it by
+    // (k - 1) * UV.x * 281.6. UV.x = 0 is exactly fixed, and Foreshorten = 0
+    // gives k = 1, i.e. zero displacement.
+    float k = cos(Foreshorten);
+    pos.x += (k - 1.0) * input.UV.x * 281.6;
     pos.y += (input.UV.x - 0.5) * Tilt;
 
     // Promote the 3-component stream position to a full clip-space vector (w = 1, no perspective).

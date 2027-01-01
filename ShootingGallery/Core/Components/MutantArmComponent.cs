@@ -149,9 +149,10 @@ public class MutantArmComponent : EntityComponent
     private const float AimShiftMaxY = 8f;
     private const float AimSmoothRate = 10f;
 
-    // Hand tilt (Effects/ArmTilt): a fake-perspective shear + edge shade driven
-    // by the aim delta from rest. The lean is toward the side the mouse has
-    // pulled the aim, and 0 at rest — the flat sprite at rotation/shift zero.
+    // Hand tilt (Effects/ArmTilt): a fake-perspective shear + edge shade + depth-turn
+    // foreshortening, all driven by the aim delta from rest. The lean is toward the
+    // side the mouse has pulled the aim, and 0 at rest — the flat sprite at
+    // rotation/shift zero.
     // Values are quantized before SetFloat so nearby aim angles batch into one
     // render run instead of splitting per unique float. The shear is expressed
     // in logical screen pixels (see ArmTilt.fx): the ±28deg base and ±16deg
@@ -160,6 +161,11 @@ public class MutantArmComponent : EntityComponent
     private const float TiltQuantizePx = 4f;
     private const float ShadePerRadian = 0.5f;
     private const float ShadeQuantizeStep = 0.05f;
+    // Depth turn (Effects/ArmTilt): Foreshorten = currentRotation * this factor, and the
+    // shader narrows by cos(Foreshorten); 1.8x puts the base arm's 28deg clamp at ~50deg
+    // yaw, i.e. ~36% narrower at the edge-most aim (cos is even, so both signs narrow).
+    private const float ForeshortenPerRadian = 1.8f;
+    private const float ForeshortenQuantizeStep = 0.02f;
 
     public override void Update(GameTime gameTime)
     {
@@ -224,14 +230,19 @@ public class MutantArmComponent : EntityComponent
             // rotation, so the lean grows as the pivot eases toward the mouse
             // and settles back to flat at rest. Mirrored arms lean the same
             // screen-space way — Tilt uses UV.x of the drawn (already flipped)
-            // quad, so no mirror adjustment here either.
+            // quad, so no mirror adjustment here either. Foreshorten rides the
+            // same smoothed rotation: the arm narrows toward the side it aims
+            // at (the shader's cos() is even, so both signs narrow symmetrically
+            // and Foreshorten = 0 at rest leaves the flat sprite untouched).
             var shader = arm.GetComponent<ShaderComponent>();
             if (shader != null)
             {
                 float tiltPx = MathF.Round(currentRotation * TiltPxPerRadian / TiltQuantizePx) * TiltQuantizePx;
                 float shade = MathF.Round(currentRotation * ShadePerRadian / ShadeQuantizeStep) * ShadeQuantizeStep;
+                float foreshorten = MathF.Round(currentRotation * ForeshortenPerRadian / ForeshortenQuantizeStep) * ForeshortenQuantizeStep;
                 shader.SetFloat("Tilt", tiltPx);
                 shader.SetFloat("DepthShade", shade);
+                shader.SetFloat("Foreshorten", foreshorten);
             }
 
             pivot.Position = rest + recoil + currentShift;
@@ -480,6 +491,7 @@ public class MutantArmComponent : EntityComponent
         var tilt = new ShaderComponent { EffectAsset = "Effects/ArmTilt" };
         tilt.SetFloat("Tilt", 0f);
         tilt.SetFloat("DepthShade", 0f);
+        tilt.SetFloat("Foreshorten", 0f);
         arm.AddComponent(tilt);
         arm.AddComponent(new SpriteComponent(armSprite));
         if (slot.Mirror)
