@@ -51,65 +51,74 @@ float Quintic(float f)
     return f2 * f * (f * (6.0 * f - 15.0) + 10.0);
 }
 
-// Second-derivative kernel for the blur correction below. The exact
-// Quintic'' (60f(1 - f)(1 - 2f)) and this linear form share the sign and
-// the zero at f = 0.5, and both are bounded by ~6; the correction itself
-// is only ~0.007 in noise, so the kernel only needs to be qualitatively
-// right, and the linear form costs two slots instead of six. The factor 4
-// is folded into the 0.003645 coefficient at the use site.
-float QuinticSecond(float f)
+// Shared hash, evaluated on all four lattice corners at once. Arithmetic
+// only, no sin(): in ps_2_0 each sin() expands to a large polynomial (the
+// sin()-hash version compiled to 120 arithmetic slots, over the 64 limit),
+// so the shader is trig-free: the traveling wave in MainPS is a triangle
+// wave for the same reason. cx / cy hold the four corner coordinates
+// (ip), (ip+(1,0)), (ip+(0,1)),
+// (ip+(1,1)) in components x, y, z, w, so each component hashes its own
+// integer coordinate; the hash itself is one float4 multiply / add / frac
+// per operation, which ps_2_0 counts as a single instruction (four scalar
+// hash calls cost 16 slots, the vector form 4). The hash is
+// frac(cell.x * k.x + cell.y * k.y): the integer parts of the classic dot
+// hash are discarded, so only the fractional residues remain (127.1 /
+// 311.7 multiplied by 43758.5453123 reduce to 0.1091933297 /
+// 0.5738439094; channel 1 uses the different residues 0.9616648499 /
+// 0.3557445901 of the 269.5 / 183.3 dot hash). The products stay O(cell
+// magnitude) instead of O(5.5e6 * cell), so no mantissa bits are lost and
+// a shared edge evaluates bit-identically from either side, because both
+// neighbouring calls run the identical (ip.x + offset) * k + (ip.y +
+// offset) * k arithmetic for that corner.
+float4 HashCorners(float4 cx, float4 cy, float2 k)
 {
-    return 1.0 - 2.0 * f;
+    return frac(cx * k.x + cy * k.y);
 }
 
-// Two-channel value noise, blurred over a 5-tap cross (center plus +/-0.015
-// UV on each axis, i.e. +/-0.0675 in noise coordinates at the caller's 4.5
-// scale; no texture sampling). Re-evaluating the full hash at five points
-// compiles to 227 of 64 arithmetic slots, so the tap average of the warped
-// distance is applied at the noise level instead, in closed form. For a
-// surface V, the symmetric cross average expands as
-//   avg = V + (h^2 / 5) * (Vxx + Vyy) + O(h^4),  h = 0.0675,
-// and the O(h^4) remainder is ~1e-4 in the fade (q'''' <= 360, h^4 = 2e-5).
-// Vxx / Vyy follow from the corner hashes and QuinticSecond: Vxx is
-// QuinticSecond(fx) times the bottom-row x-difference of the corners (the
-// top row changes the correction by at most ~0.004 in noise), and vice
-// versa for Vyy. Blurring the warp (hence the distance and feathered mask)
-// this way keeps one hash evaluation in budget, unlike the literal
-// five-tap re-evaluation (227 of 64 arithmetic slots) or the
-// separable-fade factorisation (111 slots). The hash is
-// frac(dot(cell, K) * C) — arithmetic only, no sin(); in ps_2_0 each sin()
-// expands to a large polynomial (the sin()-hash version compiled to 120
-// arithmetic slots, over the 64 limit), so the shader is trig-free: the
-// traveling wave in MainPS is a triangle wave for the same reason. Both
-// channels share one floor/frac, and each hashes the shared dot product
-// once with neighbour offsets folded into precomputed constants
-// (frac(s*C + offset*C) == frac(frac(s*C) + frac(offset*C))).
-// No loops, no textures.
+// Two-channel value noise (no texture sampling). The previous closed-form
+// 5-tap cross blur (center plus +/-0.015 UV, applied as a (h^2/5)*(Vxx+Vyy)
+// correction from the corner hashes) no longer fits ps_2_0: hashing every
+// corner from its own integer coordinate costs more than the single
+// per-cell hash it replaces, and restoring the correction puts MainPS at
+// 66 of 64 arithmetic slots. The blur is therefore dropped; the quintic
+// fade still makes the warp C2 across cell edges, and the smoothstep
+// feather in MainPS softens the edge on its own.
+//
+// Continuity: each of the four lattice corners is hashed from its OWN
+// integer coordinate (ip, ip+(1,0), ip+(0,1), ip+(1,1)) through the shared
+// HashCorners function. A neighbouring cell therefore computes the
+// identical value for the shared edge's corners (the hash uses
+// only the fractional residues of the dot coefficients, so the products
+// never lose mantissa bits to a large multiplier), and with the quintic
+// fade (whose first and second derivatives vanish at f = 0 and 1) the
+// surface is C2 across every cell edge. Deriving all four corners from one
+// per-cell hash via additive offsets breaks this: frac(base + offset)
+// does not reproduce the neighbouring cell's independently rounded hash
+// in float32, so the noise jumped at every cell boundary (square boxes).
+// Both channels share the floor/frac of p. No loops, no textures.
 float2 ValueNoise(float2 p)
 {
     float2 ip = floor(p);
     float2 f = frac(p);
     float qx = Quintic(f.x);
     float qy = Quintic(f.y);
-    float base = frac((ip.x * 127.1 + ip.y * 311.7) * 43758.5453123);
-    float4 h0 = frac(base + float4(0.0, 0.1091933297, 0.5738439094, 0.6830372401));
-    float4 h1 = frac(base + float4(0.5, 0.6091933297, 0.0738439094, 0.1830372401));
+    // Corner hashes in order: (0,0), (1,0), (0,1), (1,1), per channel.
+    // HashCorners evaluates the shared hash on each of the four integer
+    // corners; the two channels differ only in the residue pair.
+    float4 cx = ip.x + float4(0.0, 1.0, 0.0, 1.0);
+    float4 cy = ip.y + float4(0.0, 0.0, 1.0, 1.0);
+    float4 h0 = HashCorners(cx, cy, float2(0.1091933297, 0.5738439094));
+    float4 h1 = HashCorners(cx, cy, float2(0.9616648499, 0.3557445901));
     float4 xInterp = lerp(float4(h0.x, h1.x, h0.z, h1.z),
                           float4(h0.y, h1.y, h0.w, h1.w), qx);
-    float2 noise = float2(lerp(xInterp.x, xInterp.z, qy),
-                          lerp(xInterp.y, xInterp.w, qy));
-    // 5-tap cross average, closed form: V += (h^2/5) * (Vxx + Vyy),
-    // h^2/5 = 0.00091125 for h = 0.0675. The corner differences use the
-    // bottom/left rows only (the q-interpolation between rows changes the
-    // correction by at most ~0.004 in noise, below the correction itself).
-    float2 dxx = QuinticSecond(f.x) * float2(h0.y - h0.x, h1.y - h1.x);
-    float2 dyy = QuinticSecond(f.y) * float2(h0.z - h0.x, h1.z - h1.x);
-    return noise + (dxx + dyy) * 0.003645;
+    float2 noise = lerp(float2(xInterp.x, xInterp.y),
+                        float2(xInterp.z, xInterp.w), qy);
+    return noise;
 }
 
 // Noise-warped distance from the screen center (0.5, 0.5) for one UV sample.
 // Liquid domain warp: two noise channels (one shared lattice and hash, two
-// offset tables — the cheapest way to afford two warp axes in 64 slots)
+// residue pairs — the cheapest way to afford two warp axes in 64 slots)
 // displace both axes before measuring distance, so the edge flows and
 // ripples like a surface rather than breathing as concentric rings.
 float NoiseWarpedDistance(float2 uv, float2 centered)
@@ -120,9 +129,7 @@ float NoiseWarpedDistance(float2 uv, float2 centered)
 
 float4 MainPS(VSOutput input) : COLOR
 {
-    // The warp's 5-tap blur (center plus +/-0.015 UV on each axis, applied
-    // inside ValueNoise in closed form) softens the warped edge; here the
-    // wave and feather are applied once. Distance from screen center in UV
+    // Here the wave and feather are applied once. Distance from screen center in UV
     // space is normalized so the straight-edge midpoint is ~1.0 and the
     // corners reach ~1.41.
     float2 centered = 2.0 * input.UV - 1.0;
