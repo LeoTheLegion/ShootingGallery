@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Carrier for blackVignette. Shader is procedural and samples no texture, so reuses
+     radiation_overlay's 1280x720 texture: shared texture + declaration order draws black
+     first, radiation green over it at ZLayer -2. -->
+<SpriteData xmlns="https://schemas.coreessentials.monogame/2025/sprite">
+  <SourceType>texture2d</SourceType>
+  <Source>Sprites/radiation_overlay</Source>
+  <PixelsPerUnit>1</PixelsPerUnit>
+  <Origin>
+    <X>640</X>
+    <Y>360</Y>
+  </Origin>
+</SpriteData>

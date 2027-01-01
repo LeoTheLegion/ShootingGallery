@@ -273,6 +273,9 @@
 #begin Sprites/radiation_overlay_sprite.xml
 /copy:Sprites/radiation_overlay_sprite.xml
 
+#begin Sprites/black_vignette_sprite.xml
+/copy:Sprites/black_vignette_sprite.xml
+
 #begin Sprites/hit_ring_sprite.xml
 /copy:Sprites/hit_ring_sprite.xml
 
@@ -298,6 +301,11 @@
 /importer:EffectImporter
 /processor:EffectProcessor
 /build:Effects/RadiationVignette.fx
+
+#begin Effects/BlackVignette.fx
+/importer:EffectImporter
+/processor:EffectProcessor
+/build:Effects/BlackVignette.fx
 
 #begin Effects/KillFlash.fx
 /importer:EffectImporter
